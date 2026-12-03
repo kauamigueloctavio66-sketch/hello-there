@@ -1,32 +1,35 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import globo from "@/assets/globo-bingo.jpg.asset.json";
 import { ClipboardList, Crown, Dices, History, House, RefreshCw, Sparkles, Ticket, Trophy, Users, Volume2, Wifi } from "lucide-react";
 
 type DrawState = { numbers: number[]; updatedAt: number; round: number };
 type Card = { name: string; numbers: number[]; id: string };
-const STATE_KEY = "cgaux-bingo-state-v1";
-const CARD_KEY = "cgaux-bingo-cards-v1";
+const ACTIVE_KEY = "cgaux-bingo-active-card";
 const emptyState: DrawState = { numbers: [], updatedAt: 0, round: 1 };
 const columns = [{ letter: "B", min: 1, max: 15 }, { letter: "I", min: 16, max: 30 }, { letter: "N", min: 31, max: 45 }, { letter: "G", min: 46, max: 60 }, { letter: "O", min: 61, max: 75 }];
 
-function readState(): DrawState {
-  try { const value = localStorage.getItem(STATE_KEY); return value ? JSON.parse(value) as DrawState : emptyState; } catch { return emptyState; }
+async function fetchState(): Promise<DrawState> {
+  const { data } = await supabase.from("game_state").select("numbers, round, updated_at").eq("id", 1).maybeSingle();
+  return data ? { numbers: data.numbers, round: data.round, updatedAt: new Date(data.updated_at).getTime() } : emptyState;
 }
-function readCards(): Card[] {
-  try { const value = localStorage.getItem(CARD_KEY); return value ? JSON.parse(value) as Card[] : []; } catch { return []; }
+async function fetchCards(): Promise<Card[]> {
+  const { data } = await supabase.from("cards").select("id, name, numbers").order("created_at");
+  return data ?? [];
 }
 function makeCard(): number[] {
   const values: number[] = [];
   columns.forEach((column, index) => {
     const pool = Array.from({ length: column.max - column.min + 1 }, (_, i) => i + column.min);
-    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = pool[i]!; pool[i] = pool[j]!; pool[j] = t; }
     values.push(...pool.slice(0, 5).sort((a, b) => a - b));
   });
-  const grid = Array.from({ length: 5 }, (_, row) => Array.from({ length: 5 }, (_, col) => values[col * 5 + row]));
-  grid[2][2] = 0;
+  const grid = Array.from({ length: 5 }, (_, row) => Array.from({ length: 5 }, (_, col) => values[col * 5 + row] ?? 0));
+  grid[2]![2] = 0;
   return grid.flat();
 }
-function numberLabel(n: number) { return `${columns[Math.floor((n - 1) / 15)].letter}-${String(n).padStart(2, "0")}`; }
+function numberLabel(n: number) { return `${columns[Math.floor((n - 1) / 15)]?.letter}-${String(n).padStart(2, "0")}`; }
 
 export const Route = createFileRoute("/")({ component: BingoApp });
 
@@ -38,39 +41,62 @@ function BingoApp() {
   const [activeCard, setActiveCard] = useState("");
   const [notice, setNotice] = useState("");
 
+  const [busy, setBusy] = useState(false);
+
   useEffect(() => {
-    setDraw(readState()); setCards(readCards());
-    const sync = (event: StorageEvent) => {
-      if (event.key === STATE_KEY) setDraw(event.newValue ? JSON.parse(event.newValue) as DrawState : emptyState);
-      if (event.key === CARD_KEY) setCards(event.newValue ? JSON.parse(event.newValue) as Card[] : []);
-    };
-    window.addEventListener("storage", sync);
-    const refresh = window.setInterval(() => { setDraw(readState()); setCards(readCards()); }, 1200);
-    return () => { window.removeEventListener("storage", sync); window.clearInterval(refresh); };
+    let alive = true;
+    const load = async () => { const [st, cs] = await Promise.all([fetchState(), fetchCards()]); if (alive) { setDraw(st); setCards(cs); } };
+    void load();
+    setActiveCard(localStorage.getItem(ACTIVE_KEY) ?? "");
+    const channel = supabase
+      .channel(`bingo-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "game_state" }, payload => {
+        const row = payload.new as { numbers: number[]; round: number; updated_at: string };
+        setDraw({ numbers: row.numbers, round: row.round, updatedAt: new Date(row.updated_at).getTime() });
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "cards" }, payload => {
+        const row = payload.new as Card;
+        setCards(prev => prev.some(c => c.id === row.id) ? prev : [...prev, { id: row.id, name: row.name, numbers: row.numbers }]);
+      })
+      .subscribe(status => { if (status === "SUBSCRIBED") void load(); });
+    return () => { alive = false; void supabase.removeChannel(channel); };
   }, []);
+
+  useEffect(() => { if (activeCard) localStorage.setItem(ACTIVE_KEY, activeCard); else localStorage.removeItem(ACTIVE_KEY); }, [activeCard]);
 
   const active = cards.find(card => card.id === activeCard);
   const drawnSet = useMemo(() => new Set(draw.numbers), [draw.numbers]);
   const markedCount = active ? active.numbers.filter(n => n === 0 || drawnSet.has(n)).length : 0;
   const winner = active ? active.numbers.every(n => n === 0 || drawnSet.has(n)) : false;
 
-  function saveDraw(next: DrawState) { localStorage.setItem(STATE_KEY, JSON.stringify({ ...next, updatedAt: Date.now() })); setDraw(next); }
-  function createCard() {
+  async function saveDraw(next: DrawState) {
+    setBusy(true);
+    const { error } = await supabase.from("game_state").update({ numbers: next.numbers, round: next.round, updated_at: new Date().toISOString() }).eq("id", 1);
+    setBusy(false);
+    if (error) { setNotice("Não foi possível salvar. Tente novamente."); return false; }
+    setDraw({ ...next, updatedAt: Date.now() }); return true;
+  }
+  async function createCard() {
     if (!name.trim()) { setNotice("Digite seu nome para criar sua cartela."); return; }
-    const card = { id: crypto.randomUUID(), name: name.trim(), numbers: makeCard() };
-    const next = [...cards, card]; localStorage.setItem(CARD_KEY, JSON.stringify(next)); setCards(next); setActiveCard(card.id); setName(""); setNotice("Cartela criada! Acompanhe os números por aqui."); 
+    setBusy(true);
+    const { data, error } = await supabase.from("cards").insert({ name: name.trim().slice(0, 60), numbers: makeCard() }).select("id, name, numbers").single();
+    setBusy(false);
+    if (error || !data) { setNotice("Não foi possível criar a cartela. Tente novamente."); return; }
+    setCards(prev => prev.some(c => c.id === data.id) ? prev : [...prev, data]); setActiveCard(data.id); setName(""); setNotice("Cartela criada! Acompanhe os números por aqui.");
   }
-  function drawNext() {
-    const remaining = Array.from({ length: 75 }, (_, i) => i + 1).filter(n => !draw.numbers.includes(n));
-    if (!remaining.length) { setNotice("Todos os 75 números já foram sorteados."); return; }
-    const number = remaining[Math.floor(Math.random() * remaining.length)];
-    saveDraw({ ...draw, numbers: [...draw.numbers, number] }); setNotice(`Número ${numberLabel(number)} sorteado!`);
+  async function drawNext() {
+    const latest = await fetchState();
+    const remaining = Array.from({ length: 75 }, (_, i) => i + 1).filter(n => !latest.numbers.includes(n));
+    if (!remaining.length) { setDraw(latest); setNotice("Todos os 75 números já foram sorteados."); return; }
+    const number = remaining[Math.floor(Math.random() * remaining.length)]!;
+    if (await saveDraw({ ...latest, numbers: [...latest.numbers, number] })) setNotice(`Número ${numberLabel(number)} sorteado!`);
   }
-  function undoLast() { if (!draw.numbers.length) return; saveDraw({ ...draw, numbers: draw.numbers.slice(0, -1) }); setNotice("Último número desfeito."); }
-  function resetRound() {
+  async function undoLast() { if (!draw.numbers.length) return; if (await saveDraw({ ...draw, numbers: draw.numbers.slice(0, -1) })) setNotice("Último número desfeito."); }
+  async function resetRound() {
     if (!window.confirm("Deseja encerrar esta rodada e apagar os números sorteados? As cartelas cadastradas serão mantidas.")) return;
-    saveDraw({ numbers: [], updatedAt: Date.now(), round: draw.round + 1 }); setNotice("Nova rodada iniciada!");
+    if (await saveDraw({ numbers: [], updatedAt: Date.now(), round: draw.round + 1 })) setNotice("Nova rodada iniciada!");
   }
+  const lastNumber = draw.numbers.length ? draw.numbers[draw.numbers.length - 1] : null;
 
   return (
     <main className="bingo-shell">
@@ -82,7 +108,7 @@ function BingoApp() {
       <section className="hero">
         <div className="hero-copy"><div className="eyebrow"><Sparkles size={14}/> MOMENTO DE DESCONTRAÇÃO</div><h1>É hora do <em>Bingo!</em></h1><p>Uma rodada, muita torcida e a equipe CGAUX reunida.</p></div>
         <div className="hero-stamp"><span>75</span><small>NÚMEROS<br/>NA DISPUTA</small></div>
-        <div className="hero-orb orb-one"/><div className="hero-orb orb-two"/>
+        <img className="hero-art" src={globo.url} alt="" aria-hidden="true"/><div className="hero-glow"/><div className="hero-orb orb-one"/><div className="hero-orb orb-two"/>
       </section>
 
       <nav className="main-tabs" aria-label="Áreas do bingo">
@@ -98,13 +124,13 @@ function BingoApp() {
               <div className="empty-illustration"><Ticket size={36}/><Sparkles size={17}/></div><h3>Entre na brincadeira!</h3><p>Informe seu nome para gerar uma cartela exclusiva com 24 números.</p>
               {cards.length > 0 && <div className="saved-cards"><span>JÁ TEM CARTELA?</span>{cards.map(card => <button key={card.id} onClick={() => setActiveCard(card.id)}><span className="saved-avatar">{card.name.slice(0,1).toUpperCase()}</span>{card.name}<span>Entrar →</span></button>)}</div>}
               <label htmlFor="participant-name">SEU NOME</label><input id="participant-name" value={name} onChange={e => setName(e.target.value)} onKeyDown={e => e.key === "Enter" && createCard()} placeholder="Como podemos te chamar?"/>
-              <button className="primary-btn full-btn" onClick={createCard}>Gerar minha cartela <Sparkles size={17}/></button>
+              <button className="primary-btn full-btn" onClick={createCard} disabled={busy}>Gerar minha cartela <Sparkles size={17}/></button>
             </div> : <>
               <div className="player-line"><div className="avatar">{active.name.slice(0,1).toUpperCase()}</div><div><strong>{active.name}</strong><small>Participando da rodada {draw.round}</small></div><button className="text-btn" onClick={() => setActiveCard("")}>Trocar</button></div>
               <div className="bingo-board">
                 {columns.map(col => <div className="bingo-letter" key={col.letter}>{col.letter}</div>)}
                 {Array.from({length:25}, (_, i) => {
-                  const n = active.numbers[i]; const marked = n === 0 || drawnSet.has(n);
+                  const n = active.numbers[i] ?? 0; const marked = n === 0 || drawnSet.has(n);
                   return <div key={i} className={n === 0 ? "bingo-cell free-cell" : marked ? "bingo-cell marked-cell" : "bingo-cell"}>{n === 0 ? <span>★</span> : <>{n}{marked && <i>✓</i>}</>}</div>;
                 })}
               </div>
@@ -115,7 +141,7 @@ function BingoApp() {
             {notice && <p className="notice">{notice}</p>}
           </div>
           <aside className="side-column">
-            <div className="panel now-panel"><div className="eyebrow dark-eyebrow">ÚLTIMO NÚMERO</div><div className="last-ball">{draw.numbers.length ? draw.numbers[draw.numbers.length - 1] : "—"}</div><strong>{draw.numbers.length ? numberLabel(draw.numbers[draw.numbers.length - 1]) : "Aguardando sorteio"}</strong><p>Fique de olho! Os números aparecem aqui em tempo real.</p></div>
+            <div className="panel now-panel"><div className="eyebrow dark-eyebrow">ÚLTIMO NÚMERO</div><div className="last-ball" key={`l-${lastNumber}`}>{lastNumber ?? "—"}</div><strong>{lastNumber ? numberLabel(lastNumber) : "Aguardando sorteio"}</strong><p>Fique de olho! Os números aparecem aqui em tempo real.</p></div>
             <div className="panel history-panel"><div className="panel-heading compact"><h3><History size={17}/> Já saíram</h3><span>{draw.numbers.length} de 75</span></div><div className="history-balls">{draw.numbers.length ? [...draw.numbers].reverse().slice(0, 18).map((n,i) => <span className={i === 0 ? "history-ball latest" : "history-ball"} key={n}>{n}</span>) : <p>Nenhum número sorteado ainda.</p>}</div></div>
           </aside>
         </section>
@@ -123,11 +149,11 @@ function BingoApp() {
         <section className="draw-layout">
           <div className="panel draw-main">
             <div className="draw-title"><div><div className="eyebrow dark-eyebrow">CONTROLE DA RODADA</div><h2>Painel do sorteio</h2><p>Prepare a torcida. O próximo número está a um clique.</p></div><div className="round-tag">RODADA {draw.round}</div></div>
-            <div className="draw-stage"><div className="stage-label">NÚMERO SORTEADO</div><div className="draw-ball">{draw.numbers.length ? draw.numbers[draw.numbers.length - 1] : "?"}</div><div className="draw-code">{draw.numbers.length ? numberLabel(draw.numbers[draw.numbers.length - 1]) : "PRONTO PARA COMEÇAR"}</div></div>
-            <div className="draw-actions"><button className="primary-btn draw-button" onClick={drawNext} disabled={draw.numbers.length >= 75}><Dices size={20}/>{draw.numbers.length ? "Sortear próximo número" : "Iniciar sorteio"}</button><button className="secondary-btn" onClick={undoLast} disabled={!draw.numbers.length}><RefreshCw size={17}/> Desfazer</button><button className="quiet-btn" onClick={resetRound}><RefreshCw size={15}/> Nova rodada</button></div>
+            <div className="draw-stage"><div className="stage-label">NÚMERO SORTEADO</div><div className="draw-ball" key={`d-${lastNumber}`}>{lastNumber ?? "?"}</div><div className="draw-code">{lastNumber ? numberLabel(lastNumber) : "PRONTO PARA COMEÇAR"}</div></div>
+            <div className="draw-actions"><button className="primary-btn draw-button" onClick={drawNext} disabled={busy || draw.numbers.length >= 75}><Dices size={20}/>{draw.numbers.length ? "Sortear próximo número" : "Iniciar sorteio"}</button><button className="secondary-btn" onClick={undoLast} disabled={busy || !draw.numbers.length}><RefreshCw size={17}/> Desfazer</button><button className="quiet-btn" onClick={resetRound}><RefreshCw size={15}/> Nova rodada</button></div>
             <div className="draw-stats"><div><strong>{draw.numbers.length}</strong><span>SORTEADOS</span></div><div><strong>{75 - draw.numbers.length}</strong><span>RESTANTES</span></div><div><strong>{cards.length}</strong><span>CARTELAS</span></div></div>
           </div>
-          <aside className="panel called-panel"><div className="panel-heading compact"><h3><ClipboardList size={18}/> Histórico do sorteio</h3><span>{draw.numbers.length}/75</span></div><div className="called-grid">{draw.numbers.length ? [...draw.numbers].reverse().map((n,i) => <div className={i === 0 ? "called-number newest" : "called-number"} key={n}><small>{columns[Math.floor((n-1)/15)].letter}</small>{n}</div>) : <div className="called-empty"><Dices size={30}/><p>Os números sorteados vão aparecer aqui.</p></div>}</div></aside>
+          <aside className="panel called-panel"><div className="panel-heading compact"><h3><ClipboardList size={18}/> Histórico do sorteio</h3><span>{draw.numbers.length}/75</span></div><div className="called-grid">{draw.numbers.length ? [...draw.numbers].reverse().map((n,i) => <div className={i === 0 ? "called-number newest" : "called-number"} key={n}><small>{columns[Math.floor((n-1)/15)]?.letter}</small>{n}</div>) : <div className="called-empty"><Dices size={30}/><p>Os números sorteados vão aparecer aqui.</p></div>}</div></aside>
         </section>
       )}
 

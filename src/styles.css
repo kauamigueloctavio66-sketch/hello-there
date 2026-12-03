@@ -262,3 +262,76 @@ footer {text-align:center;padding:18px 0 0;color:#a3ada3;font-size:8px;letter-sp
 .saved-cards button { display:flex;align-items:center;gap:8px;padding:7px 9px;border:1px solid #e7ede5;border-radius:8px;background:#fbfcfa;color:#405746;text-align:left;font-size:11px;font-weight:700; }
 .saved-cards button>span:last-child { margin-left:auto;color:#78927b;font-size:10px; }
 .saved-avatar { width:23px;height:23px;display:grid;place-items:center;border-radius:50%;background:#e5efe3;color:#3c6a49;font-size:10px; }
+
+/* ===== Tema "Show do Bingo": preto e dourado, inspirado no globo de referência ===== */
+:root { --gold: #e3bf6a; --gold-2: #f6dd9a; --gold-deep: #a8812f; --ink: #0b0a08; --ink-2: #15130f; --ink-3: #1e1b15; --line: #3a3122; --soft: #b9ac8f; }
+:root, body { background: radial-gradient(ellipse at 50% -10%, #2a2214 0%, var(--ink) 55%) fixed, var(--ink); color: #f3ead6; }
+.topbar { border-bottom-color: var(--line); }
+.brand { color: #f3ead6; }
+.brand-mark { background: linear-gradient(145deg, var(--gold-2), var(--gold-deep)); color: var(--ink); box-shadow: 0 0 24px #e3bf6a55; }
+.brand small, .dark-eyebrow { color: var(--soft); }
+.live-pill { border-color: var(--line); color: var(--gold-2); background: #ffffff06; }
+.live-dot { background: #6fdc8c; box-shadow: 0 0 0 4px #6fdc8c22, 0 0 12px #6fdc8c; animation: pulse 1.6s infinite; }
+.live-divider { background: var(--line); }
+.hero { min-height: 300px; background: radial-gradient(ellipse at 75% 50%, #3a2c12 0%, #120f0a 60%); border: 1px solid var(--line); box-shadow: 0 30px 60px -30px #e3bf6a40; }
+.hero-art { position:absolute; right:0; top:0; height:100%; width:55%; object-fit:cover; object-position:center; -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%); mask-image: linear-gradient(90deg, transparent, #000 40%); opacity:.9; animation: float 6s ease-in-out infinite; }
+.hero-glow { position:absolute; inset:0; background: radial-gradient(circle at 20% 120%, #e3bf6a30, transparent 50%); pointer-events:none; }
+.hero h1 em { background: linear-gradient(90deg, var(--gold-2), var(--gold), var(--gold-2)); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 4s linear infinite; }
+.hero p { color: var(--soft); }
+.hero-stamp { margin-left:auto; margin-right:46%; border-color:#e3bf6a66; background:#0b0a0899; backdrop-filter: blur(6px); }
+.main-tabs { background: var(--ink-2); border: 1px solid var(--line); }
+.main-tab { color: var(--soft); }
+.main-tab.active { color: var(--ink); background: linear-gradient(145deg, var(--gold-2), var(--gold)); box-shadow: 0 6px 18px #e3bf6a40; }
+.panel { background: linear-gradient(160deg, var(--ink-3), var(--ink-2)); border-color: var(--line); box-shadow: 0 20px 40px -24px #000; }
+.panel-heading h2, .draw-title h2, .empty-card h3, .panel-heading.compact h3, .player-line strong { color: #f8efd9; }
+.panel-icon, .empty-illustration, .avatar, .saved-avatar { background: #e3bf6a1f; color: var(--gold); }
+.empty-card p, .empty-card label, .player-line small, .progress-row, .helper-note, .draw-title p, .stage-label, .draw-code, .panel-heading.compact>span, .now-panel p, .history-balls p, .saved-cards>span, .called-empty { color: var(--soft); }
+.empty-card input { background: var(--ink); border-color: var(--line); color: #f3ead6; }
+.empty-card input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px #e3bf6a2e; }
+.primary-btn { background: linear-gradient(145deg, var(--gold-2), var(--gold) 50%, var(--gold-deep)); color: var(--ink); box-shadow: 0 8px 22px #e3bf6a45; }
+.primary-btn:hover:not(:disabled) { background: linear-gradient(145deg, #fff0bf, var(--gold-2)); transform: translateY(-2px); box-shadow: 0 12px 28px #e3bf6a66; }
+.secondary-btn { background: transparent; border-color: var(--line); color: var(--gold-2); }
+.secondary-btn:hover:not(:disabled), .quiet-btn:hover { border-color: var(--gold); }
+.quiet-btn, .text-btn { color: var(--soft); }
+.saved-cards button { background: var(--ink); border-color: var(--line); color: #f3ead6; transition: .2s; }
+.saved-cards button:hover { border-color: var(--gold); transform: translateX(3px); }
+.saved-cards button>span:last-child { color: var(--gold); }
+.bingo-letter { background: linear-gradient(145deg, var(--gold-2), var(--gold-deep)); color: var(--ink); }
+.bingo-cell { background: radial-gradient(circle at 35% 30%, #ffffff, #e9e3d6); border: 0; color: #2a2418; box-shadow: inset 0 -3px 6px #00000022; transition: transform .2s; }
+.bingo-cell:hover { transform: scale(1.05); }
+.bingo-cell.marked-cell { background: radial-gradient(circle at 35% 30%, #fff3c9, var(--gold) 55%, var(--gold-deep)); color: var(--ink); box-shadow: 0 0 16px #e3bf6a88; animation: pop .45s ease; }
+.bingo-cell i { color: var(--ink); }
+.free-cell { background: radial-gradient(circle at 35% 30%, #3a2c12, #120f0a); color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold-deep); }
+.progress-row strong { color: var(--gold-2); }
+.progress-track { background: var(--ink); }
+.progress-track span { background: linear-gradient(90deg, var(--gold-deep), var(--gold-2)); box-shadow: 0 0 10px var(--gold); }
+.winner-banner { background: linear-gradient(90deg, var(--gold-deep), var(--gold-2), var(--gold-deep)); color: var(--ink); animation: pulse 1.2s infinite; }
+.notice { color: var(--gold-2); }
+.now-panel { background: radial-gradient(circle at 50% 30%, #3a2c1255, transparent 70%), linear-gradient(160deg, var(--ink-3), var(--ink-2)); }
+.now-panel strong { color: var(--gold-2); }
+.last-ball, .draw-ball { background: radial-gradient(circle at 32% 25%, #fff 0%, #f6e7b8 25%, var(--gold) 60%, var(--gold-deep) 100%); border-color: #f6dd9a55; color: var(--ink); box-shadow: 0 0 40px #e3bf6a66, inset 0 -8px 16px #00000033; animation: roll .7s cubic-bezier(.2,1.4,.4,1); }
+.history-ball { background: radial-gradient(circle at 35% 30%, #fff, #ddd5c3); color: #2a2418; }
+.history-ball.latest { background: radial-gradient(circle at 35% 30%, #fff3c9, var(--gold)); box-shadow: 0 0 12px var(--gold); }
+.round-tag { background: #e3bf6a1f; color: var(--gold-2); }
+.draw-stage { position: relative; overflow: hidden; background: radial-gradient(ellipse at center, #3a2c12 0%, #0b0a08 75%); border-color: var(--line); }
+.draw-stage::before { content: ""; position: absolute; inset: 0; background-image: radial-gradient(#e3bf6a 1px, transparent 1.4px); background-size: 26px 26px; opacity: .14; animation: drift 20s linear infinite; }
+.draw-stage > * { position: relative; }
+.draw-stats { border-top-color: var(--line); }
+.draw-stats div { border-right-color: var(--line); }
+.draw-stats strong { color: var(--gold-2); }
+.draw-stats span { color: var(--soft); }
+.called-number { background: radial-gradient(circle at 35% 30%, #fff, #ddd5c3); color: #2a2418; border-radius: 50%; animation: pop .4s ease; }
+.called-number small { color: #8a7a55; top: 18%; left: 50%; transform: translateX(-50%); }
+.called-number.newest { background: radial-gradient(circle at 35% 30%, #fff3c9, var(--gold) 60%, var(--gold-deep)); color: var(--ink); box-shadow: 0 0 18px #e3bf6a99; }
+.bottom-strip { background: var(--ink-2); border-color: var(--line); }
+.bottom-strip>div { color: var(--gold); }
+.bottom-strip strong { color: #f3ead6; }
+.bottom-strip small, .bottom-strip .footer-mark, footer { color: var(--soft); }
+@keyframes roll { 0% { transform: translateY(-60px) rotate(-200deg) scale(.4); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes pulse { 50% { opacity: .65; } }
+@keyframes shine { to { background-position: 200% center; } }
+@keyframes float { 50% { transform: translateY(-8px); } }
+@keyframes drift { to { background-position: 260px 260px; } }
+@media (max-width:800px) { .hero-art { width: 70%; opacity: .45; } .hero-stamp { margin-right: 0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } }

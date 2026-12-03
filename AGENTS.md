@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Bingo data
+- Shared game lives in Lovable Cloud: `game_state` (single row id=1: drawn numbers + round) and `cards`; both public read, open writes (no sign-in) so every device joins the same round. Why: team game without accounts.
+- Live sync via realtime postgres_changes on those two tables; only the selected card id stays in localStorage (per-device choice).
+- Visual theme: black and gold "show" style, overrides appended at the end of src/styles.css.
