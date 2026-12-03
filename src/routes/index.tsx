@@ -155,7 +155,7 @@ function BingoApp() {
             <div className="draw-title"><div><div className="eyebrow dark-eyebrow">ACESSO RESTRITO</div><h2>Entrada do responsável</h2><p>Digite a senha para acessar o painel e controlar o sorteio.</p></div><span className="panel-icon"><LockKeyhole size={21}/></span></div>
             <form className="admin-access-form" onSubmit={e => { e.preventDefault(); if (adminPassword === DRAW_PASSWORD) { setAdminUnlocked(true); setAdminPassword(""); setPasswordError(""); } else { setPasswordError("Senha incorreta. Tente novamente."); setAdminPassword(""); } }}>
               <label htmlFor="draw-admin-password">SENHA DO SORTEIO</label>
-              <input id="draw-admin-password" type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={adminPassword} onChange={e => { setAdminPassword(e.target.value.replace(/\\D/g, "").slice(0, 4)); setPasswordError(""); }} placeholder="••••" />
+              <input id="draw-admin-password" type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={adminPassword} onChange={e => { setAdminPassword(e.target.value.replace(/\D/g, "").slice(0, 4)); setPasswordError(""); }} placeholder="••••" />
               {passwordError && <p className="notice" role="alert">{passwordError}</p>}
               <button className="primary-btn full-btn" type="submit" disabled={adminPassword.length !== 4}>Entrar no painel <LockKeyhole size={17}/></button>
               <button className="text-btn" type="button" onClick={() => { setPage("card"); setAdminPassword(""); setPasswordError(""); }}>Voltar para minha cartela</button>
