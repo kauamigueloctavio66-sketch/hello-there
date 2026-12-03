@@ -335,3 +335,12 @@ footer {text-align:center;padding:18px 0 0;color:#a3ada3;font-size:8px;letter-sp
 @keyframes drift { to { background-position: 260px 260px; } }
 @media (max-width:800px) { .hero-art { width: 70%; opacity: .45; } .hero-stamp { margin-right: 0; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } }
+
+
+/* Acesso do responsável pelo sorteio */
+.admin-access-panel { max-width: 620px; margin: 0 auto; }
+.admin-access-form { display:flex; flex-direction:column; gap:12px; max-width:360px; margin:28px auto 8px; }
+.admin-access-form label { color:var(--soft); font-size:10px; font-weight:800; letter-spacing:1.2px; }
+.admin-access-form input { width:100%; box-sizing:border-box; padding:15px 16px; border:1px solid var(--line); border-radius:12px; background:var(--ink); color:#f3ead6; font-size:22px; letter-spacing:10px; text-align:center; outline:none; }
+.admin-access-form input:focus { border-color:var(--gold); box-shadow:0 0 0 3px #e3bf6a2e; }
+.admin-access-form .text-btn { align-self:center; margin-top:4px; }
