@@ -115,7 +115,16 @@ function BingoApp() {
     const signature = prizeAwards.map(award => `${award.id}:${award.winners.map(card => card.id).join(",")}`).join("|");
     if (!signature) { announcedAwards.current = ""; return; }
     const newlyCompleted = prizeAwards.filter(award => award.completedAt === draw.numbers.length - 1 && !announcedAwards.current.includes(`${award.id}:`));
-    if (newlyCompleted.length) setCelebration(newlyCompleted[newlyCompleted.length - 1]!);
+    if (newlyCompleted.length) {
+      const latest = newlyCompleted[newlyCompleted.length - 1]!;
+      const winners = [...new Map(newlyCompleted.flatMap(award => award.winners).map(card => [card.id, card])).values()];
+      setCelebration({
+        ...latest,
+        title: newlyCompleted.map(award => award.title).join(" + "),
+        description: newlyCompleted.map(award => award.description).join(" • "),
+        winners,
+      });
+    }
     announcedAwards.current = signature;
   }, [prizeAwards, draw.numbers.length]);
 
