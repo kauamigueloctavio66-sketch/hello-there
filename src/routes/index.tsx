@@ -96,6 +96,7 @@ function BingoApp() {
             <div className="panel-heading"><div><div className="eyebrow dark-eyebrow">PARTICIPANTE</div><h2>Sua cartela</h2></div><span className="panel-icon"><Ticket size={19}/></span></div>
             {!active ? <div className="empty-card">
               <div className="empty-illustration"><Ticket size={36}/><Sparkles size={17}/></div><h3>Entre na brincadeira!</h3><p>Informe seu nome para gerar uma cartela exclusiva com 24 números.</p>
+              {cards.length > 0 && <div className="saved-cards"><span>JÁ TEM CARTELA?</span>{cards.map(card => <button key={card.id} onClick={() => setActiveCard(card.id)}><span className="saved-avatar">{card.name.slice(0,1).toUpperCase()}</span>{card.name}<span>Entrar →</span></button>)}</div>}
               <label htmlFor="participant-name">SEU NOME</label><input id="participant-name" value={name} onChange={e => setName(e.target.value)} onKeyDown={e => e.key === "Enter" && createCard()} placeholder="Como podemos te chamar?"/>
               <button className="primary-btn full-btn" onClick={createCard}>Gerar minha cartela <Sparkles size={17}/></button>
             </div> : <>
