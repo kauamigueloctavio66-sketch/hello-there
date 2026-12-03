@@ -2,11 +2,12 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import globo from "@/assets/globo-bingo.jpg.asset.json";
-import { ClipboardList, Crown, Dices, History, House, RefreshCw, Sparkles, Ticket, Trophy, Users, Volume2, Wifi } from "lucide-react";
+import { ClipboardList, Crown, Dices, History, House, LockKeyhole, RefreshCw, Sparkles, Ticket, Trophy, Users, Volume2, Wifi } from "lucide-react";
 
 type DrawState = { numbers: number[]; updatedAt: number; round: number };
 type Card = { name: string; numbers: number[]; id: string };
 const ACTIVE_KEY = "cgaux-bingo-active-card";
+const DRAW_PASSWORD = "0000";
 const emptyState: DrawState = { numbers: [], updatedAt: 0, round: 1 };
 const columns = [{ letter: "B", min: 1, max: 15 }, { letter: "I", min: 16, max: 30 }, { letter: "N", min: 31, max: 45 }, { letter: "G", min: 46, max: 60 }, { letter: "O", min: 61, max: 75 }];
 
@@ -35,6 +36,9 @@ export const Route = createFileRoute("/")({ component: BingoApp });
 
 function BingoApp() {
   const [page, setPage] = useState<"card" | "draw">("card");
+  const [adminUnlocked, setAdminUnlocked] = useState(false);
+  const [adminPassword, setAdminPassword] = useState("");
+  const [passwordError, setPasswordError] = useState("");
   const [draw, setDraw] = useState<DrawState>(emptyState);
   const [cards, setCards] = useState<Card[]>([]);
   const [name, setName] = useState("");
@@ -144,6 +148,19 @@ function BingoApp() {
             <div className="panel now-panel"><div className="eyebrow dark-eyebrow">ÚLTIMO NÚMERO</div><div className="last-ball" key={`l-${lastNumber}`}>{lastNumber ?? "—"}</div><strong>{lastNumber ? numberLabel(lastNumber) : "Aguardando sorteio"}</strong><p>Fique de olho! Os números aparecem aqui em tempo real.</p></div>
             <div className="panel history-panel"><div className="panel-heading compact"><h3><History size={17}/> Já saíram</h3><span>{draw.numbers.length} de 75</span></div><div className="history-balls">{draw.numbers.length ? [...draw.numbers].reverse().slice(0, 18).map((n,i) => <span className={i === 0 ? "history-ball latest" : "history-ball"} key={n}>{n}</span>) : <p>Nenhum número sorteado ainda.</p>}</div></div>
           </aside>
+        </section>
+      ) : !adminUnlocked ? (
+        <section className="draw-layout">
+          <div className="panel draw-main admin-access-panel">
+            <div className="draw-title"><div><div className="eyebrow dark-eyebrow">ACESSO RESTRITO</div><h2>Entrada do responsável</h2><p>Digite a senha para acessar o painel e controlar o sorteio.</p></div><span className="panel-icon"><LockKeyhole size={21}/></span></div>
+            <form className="admin-access-form" onSubmit={e => { e.preventDefault(); if (adminPassword === DRAW_PASSWORD) { setAdminUnlocked(true); setAdminPassword(""); setPasswordError(""); } else { setPasswordError("Senha incorreta. Tente novamente."); setAdminPassword(""); } }}>
+              <label htmlFor="draw-admin-password">SENHA DO SORTEIO</label>
+              <input id="draw-admin-password" type="password" inputMode="numeric" autoComplete="off" maxLength={4} value={adminPassword} onChange={e => { setAdminPassword(e.target.value.replace(/\\D/g, "").slice(0, 4)); setPasswordError(""); }} placeholder="••••" />
+              {passwordError && <p className="notice" role="alert">{passwordError}</p>}
+              <button className="primary-btn full-btn" type="submit" disabled={adminPassword.length !== 4}>Entrar no painel <LockKeyhole size={17}/></button>
+              <button className="text-btn" type="button" onClick={() => { setPage("card"); setAdminPassword(""); setPasswordError(""); }}>Voltar para minha cartela</button>
+            </form>
+          </div>
         </section>
       ) : (
         <section className="draw-layout">
