@@ -344,3 +344,34 @@ footer {text-align:center;padding:18px 0 0;color:#a3ada3;font-size:8px;letter-sp
 .admin-access-form input { width:100%; box-sizing:border-box; padding:15px 16px; border:1px solid var(--line); border-radius:12px; background:var(--ink); color:#f3ead6; font-size:22px; letter-spacing:10px; text-align:center; outline:none; }
 .admin-access-form input:focus { border-color:var(--gold); box-shadow:0 0 0 3px #e3bf6a2e; }
 .admin-access-form .text-btn { align-self:center; margin-top:4px; }
+
+
+/* Premiações, exclusividade da cartela e celebração */
+.delete-card-btn { margin-left:auto; border:1px solid #8e473d66; border-radius:8px; padding:8px 10px; background:#8e473d16; color:#d98b7e; font-size:10px; font-weight:800; cursor:pointer; }
+.delete-card-btn:disabled { opacity:.5; cursor:wait; }
+.prize-progress { max-width:430px; margin:18px auto 0; padding:14px; border:1px solid #4b3d24; border-radius:12px; background:#100e0a; }
+.prize-progress-heading { display:flex; align-items:center; gap:7px; margin-bottom:10px; color:var(--gold-2); font-size:9px; font-weight:900; letter-spacing:1.4px; }
+.prize-row { display:flex; align-items:center; gap:9px; padding:9px 0; border-top:1px solid #ffffff12; }
+.prize-medal { flex:0 0 25px; width:25px; height:25px; display:grid; place-items:center; border-radius:50%; background:#ffffff12; color:var(--soft); font-size:11px; font-weight:900; }
+.prize-description { display:flex; flex-direction:column; gap:2px; min-width:105px; }
+.prize-description strong { color:#eee2c6; font-size:10px; }
+.prize-description small { color:#9e9279; font-size:9px; }
+.prize-status { margin-left:auto; max-width:48%; color:#a99c82; font-size:9px; text-align:right; overflow-wrap:anywhere; }
+.prize-won .prize-medal { background:linear-gradient(145deg,var(--gold-2),var(--gold-deep)); color:#171109; box-shadow:0 0 12px #e3bf6a55; }
+.prize-won .prize-status { color:var(--gold-2); font-weight:800; }
+.victory-overlay { position:fixed; z-index:1000; inset:0; display:grid; place-items:center; padding:20px; background:#050403eF; backdrop-filter:blur(9px); animation:victory-fade .35s ease both; }
+.victory-overlay::before,.victory-overlay::after { content:"✦　✧　✦　✧　✦"; position:absolute; color:var(--gold-2); font-size:clamp(18px,4vw,34px); letter-spacing:10px; animation:victory-sparkle 2.4s ease-in-out infinite; }
+.victory-overlay::before { top:12%; left:8%; }.victory-overlay::after { right:8%; bottom:12%; animation-delay:.8s; }
+.victory-card { position:relative; width:min(100%,440px); padding:34px 28px 30px; border:1px solid #b38c42; border-radius:22px; background:radial-gradient(ellipse at top,#3a2c12,#17130d 65%); box-shadow:0 25px 90px #000b,0 0 45px #e3bf6a35; text-align:center; animation:victory-pop .65s cubic-bezier(.2,1.35,.4,1) both; }
+.victory-trophy { width:76px; height:76px; display:grid; place-items:center; margin:0 auto 16px; border:1px solid #e3bf6a88; border-radius:50%; background:linear-gradient(145deg,#f6dd9a,#a8812f); color:#171109; box-shadow:0 0 34px #e3bf6a77; }
+.victory-kicker { color:var(--gold-2); font-size:10px; font-weight:900; letter-spacing:2.5px; }
+.victory-card h2 { margin:8px 0 3px; color:#fff0c9; font:900 clamp(28px,7vw,38px) Manrope,sans-serif; }
+.victory-prize { margin:0; color:#c5b38c; font-size:13px; }
+.victory-winner { margin:22px 0 12px; padding:15px 12px; border:1px solid #e3bf6a66; border-radius:12px; background:#e3bf6a14; color:var(--gold-2); font-size:20px; font-weight:900; overflow-wrap:anywhere; }
+.victory-congrats { margin:0 0 22px; color:#b9ac8f; font-size:11px; }
+.victory-card .primary-btn { min-width:180px; }
+@keyframes victory-fade { from { opacity:0; } to { opacity:1; } }
+@keyframes victory-pop { 0% { opacity:0; transform:translateY(30px) scale(.78) rotate(-2deg); } 70% { transform:translateY(-5px) scale(1.03); } 100% { opacity:1; transform:none; } }
+@keyframes victory-sparkle { 0%,100% { opacity:.25; transform:scale(.85) rotate(-8deg); } 50% { opacity:1; transform:scale(1.15) rotate(8deg); } }
+@media (max-width:520px) { .prize-progress { padding:11px; }.prize-status { max-width:42%; font-size:8px; }.victory-card { padding:28px 18px 24px; } }
+@media (prefers-reduced-motion:reduce) { .victory-overlay,.victory-card,.victory-overlay::before,.victory-overlay::after { animation:none!important; } }
