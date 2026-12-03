@@ -1,11 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import globo from "@/assets/globo-bingo.jpg.asset.json";
 import { ClipboardList, Crown, Dices, History, House, LockKeyhole, RefreshCw, Sparkles, Ticket, Trophy, Users, Volume2, Wifi } from "lucide-react";
 
 type DrawState = { numbers: number[]; updatedAt: number; round: number };
 type Card = { name: string; numbers: number[]; id: string };
+type PrizeAward = { id: "vertical" | "horizontal" | "full"; title: string; description: string; winners: Card[]; completedAt: number };
+const PRIZE_RULES = [
+  { id: "vertical" as const, title: "1º prêmio", description: "Coluna vertical completa" },
+  { id: "horizontal" as const, title: "2º prêmio", description: "Linha horizontal completa" },
+  { id: "full" as const, title: "3º prêmio", description: "Cartela cheia" },
+];
 const ACTIVE_KEY = "cgaux-bingo-active-card";
 const DRAW_PASSWORD = "0000";
 const emptyState: DrawState = { numbers: [], updatedAt: 0, round: 1 };
@@ -32,6 +38,28 @@ function makeCard(): number[] {
 }
 function numberLabel(n: number) { return `${columns[Math.floor((n - 1) / 15)]?.letter}-${String(n).padStart(2, "0")}`; }
 
+function calculatePrizeAwards(cards: Card[], drawnNumbers: number[]): PrizeAward[] {
+  const order = new Map(drawnNumbers.map((number, index) => [number, index]));
+  const completionAt = (numbers: number[]) => {
+    const called = numbers.filter(number => number !== 0);
+    if (!called.length || called.some(number => !order.has(number))) return Number.POSITIVE_INFINITY;
+    return Math.max(...called.map(number => order.get(number)!));
+  };
+  const candidates: Record<PrizeAward["id"], { card: Card; at: number }[]> = { vertical: [], horizontal: [], full: [] };
+  for (const card of cards) {
+    for (let col = 0; col < 5; col++) candidates.vertical.push({ card, at: completionAt(Array.from({ length: 5 }, (_, row) => card.numbers[row * 5 + col] ?? 0)) });
+    for (let row = 0; row < 5; row++) candidates.horizontal.push({ card, at: completionAt(Array.from({ length: 5 }, (_, col) => card.numbers[row * 5 + col] ?? 0)) });
+    candidates.full.push({ card, at: completionAt(card.numbers) });
+  }
+  return PRIZE_RULES.flatMap(rule => {
+    const possible = candidates[rule.id].filter(item => Number.isFinite(item.at));
+    if (!possible.length) return [];
+    const first = Math.min(...possible.map(item => item.at));
+    const winners = [...new Map(possible.filter(item => item.at === first).map(item => [item.card.id, item.card])).values()];
+    return [{ ...rule, winners, completedAt: first }];
+  }).sort((a, b) => a.completedAt - b.completedAt);
+}
+
 export const Route = createFileRoute("/")({ component: BingoApp });
 
 function BingoApp() {
@@ -44,6 +72,8 @@ function BingoApp() {
   const [name, setName] = useState("");
   const [activeCard, setActiveCard] = useState("");
   const [notice, setNotice] = useState("");
+  const [celebration, setCelebration] = useState<PrizeAward | null>(null);
+  const announcedAwards = useRef("");
 
   const [busy, setBusy] = useState(false);
 
@@ -62,6 +92,13 @@ function BingoApp() {
         const row = payload.new as Card;
         setCards(prev => prev.some(c => c.id === row.id) ? prev : [...prev, { id: row.id, name: row.name, numbers: row.numbers }]);
       })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "cards" }, payload => {
+        const removed = payload.old as { id?: string };
+        if (removed.id) {
+          setCards(prev => prev.filter(card => card.id !== removed.id));
+          if (removed.id === localStorage.getItem(ACTIVE_KEY)) setActiveCard("");
+        }
+      })
       .subscribe(status => { if (status === "SUBSCRIBED") void load(); });
     return () => { alive = false; void supabase.removeChannel(channel); };
   }, []);
@@ -71,7 +108,16 @@ function BingoApp() {
   const active = cards.find(card => card.id === activeCard);
   const drawnSet = useMemo(() => new Set(draw.numbers), [draw.numbers]);
   const markedCount = active ? active.numbers.filter(n => n === 0 || drawnSet.has(n)).length : 0;
+  const prizeAwards = useMemo(() => calculatePrizeAwards(cards, draw.numbers), [cards, draw.numbers]);
   const winner = active ? active.numbers.every(n => n === 0 || drawnSet.has(n)) : false;
+
+  useEffect(() => {
+    const signature = prizeAwards.map(award => `${award.id}:${award.winners.map(card => card.id).join(",")}`).join("|");
+    if (!signature) { announcedAwards.current = ""; return; }
+    const newlyCompleted = prizeAwards.filter(award => award.completedAt === draw.numbers.length - 1 && !announcedAwards.current.includes(`${award.id}:`));
+    if (newlyCompleted.length) setCelebration(newlyCompleted[newlyCompleted.length - 1]!);
+    announcedAwards.current = signature;
+  }, [prizeAwards, draw.numbers.length]);
 
   async function saveDraw(next: DrawState) {
     setBusy(true);
@@ -81,12 +127,29 @@ function BingoApp() {
     setDraw({ ...next, updatedAt: Date.now() }); return true;
   }
   async function createCard() {
+    if (activeCard && cards.some(card => card.id === activeCard)) { setNotice("Você já possui uma cartela aberta."); return; }
     if (!name.trim()) { setNotice("Digite seu nome para criar sua cartela."); return; }
+    const normalizedName = name.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR");
+    if (cards.some(card => card.name.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR") === normalizedName)) {
+      setNotice("Já existe uma cartela com esse nome. Cada participante pode ter apenas uma.");
+      return;
+    }
     setBusy(true);
     const { data, error } = await supabase.from("cards").insert({ name: name.trim().slice(0, 60), numbers: makeCard() }).select("id, name, numbers").single();
     setBusy(false);
     if (error || !data) { setNotice("Não foi possível criar a cartela. Tente novamente."); return; }
     setCards(prev => prev.some(c => c.id === data.id) ? prev : [...prev, data]); setActiveCard(data.id); setName(""); setNotice("Cartela criada! Acompanhe os números por aqui.");
+  }
+  async function deleteOwnCard() {
+    if (!active) return;
+    if (!window.confirm(`Tem certeza de que deseja excluir a cartela de ${active.name}? Essa ação não poderá ser desfeita.`)) return;
+    setBusy(true);
+    const { error } = await supabase.from("cards").delete().eq("id", active.id);
+    setBusy(false);
+    if (error) { setNotice("Não foi possível excluir a cartela. Tente novamente."); return; }
+    setCards(prev => prev.filter(card => card.id !== active.id));
+    setActiveCard("");
+    setNotice("Sua cartela foi excluída. Você poderá criar outra usando o mesmo nome.");
   }
   async function drawNext() {
     const latest = await fetchState();
@@ -126,11 +189,10 @@ function BingoApp() {
             <div className="panel-heading"><div><div className="eyebrow dark-eyebrow">PARTICIPANTE</div><h2>Sua cartela</h2></div><span className="panel-icon"><Ticket size={19}/></span></div>
             {!active ? <div className="empty-card">
               <div className="empty-illustration"><Ticket size={36}/><Sparkles size={17}/></div><h3>Entre na brincadeira!</h3><p>Informe seu nome para gerar uma cartela exclusiva com 24 números.</p>
-              {cards.length > 0 && <div className="saved-cards"><span>JÁ TEM CARTELA?</span>{cards.map(card => <button key={card.id} onClick={() => setActiveCard(card.id)}><span className="saved-avatar">{card.name.slice(0,1).toUpperCase()}</span>{card.name}<span>Entrar →</span></button>)}</div>}
               <label htmlFor="participant-name">SEU NOME</label><input id="participant-name" value={name} onChange={e => setName(e.target.value)} onKeyDown={e => e.key === "Enter" && createCard()} placeholder="Como podemos te chamar?"/>
               <button className="primary-btn full-btn" onClick={createCard} disabled={busy}>Gerar minha cartela <Sparkles size={17}/></button>
             </div> : <>
-              <div className="player-line"><div className="avatar">{active.name.slice(0,1).toUpperCase()}</div><div><strong>{active.name}</strong><small>Participando da rodada {draw.round}</small></div><button className="text-btn" onClick={() => setActiveCard("")}>Trocar</button></div>
+              <div className="player-line"><div className="avatar">{active.name.slice(0,1).toUpperCase()}</div><div><strong>{active.name}</strong><small>Participando da rodada {draw.round}</small></div><button className="delete-card-btn" onClick={deleteOwnCard} disabled={busy}>Excluir cartela</button></div>
               <div className="bingo-board">
                 {columns.map(col => <div className="bingo-letter" key={col.letter}>{col.letter}</div>)}
                 {Array.from({length:25}, (_, i) => {
@@ -140,6 +202,17 @@ function BingoApp() {
               </div>
               <div className="progress-row"><span>Números marcados</span><strong>{markedCount}/25</strong></div><div className="progress-track"><span style={{width: `${markedCount / 25 * 100}%`}}/></div>
               {winner && <div className="winner-banner"><Trophy size={20}/> BINGO! Parabéns, {active.name}!</div>}
+              <div className="prize-progress">
+                <div className="prize-progress-heading"><Trophy size={16}/> PRÊMIOS DA RODADA</div>
+                {PRIZE_RULES.map(rule => {
+                  const award = prizeAwards.find(item => item.id === rule.id);
+                  return <div className={award ? "prize-row prize-won" : "prize-row"} key={rule.id}>
+                    <span className="prize-medal">{rule.id === "vertical" ? "1" : rule.id === "horizontal" ? "2" : "3"}</span>
+                    <span className="prize-description"><strong>{rule.title}</strong><small>{rule.description}</small></span>
+                    <span className="prize-status">{award ? award.winners.map(card => card.name).join(", ") : "Em disputa"}</span>
+                  </div>;
+                })}
+              </div>
               <p className="helper-note"><Wifi size={14}/> Sua cartela acompanha os sorteios automaticamente.</p>
             </>}
             {notice && <p className="notice">{notice}</p>}
@@ -175,6 +248,17 @@ function BingoApp() {
       )}
 
       <section className="bottom-strip"><div><Users size={17}/><span><strong>{cards.length} participantes</strong><small>na brincadeira da CGAUX</small></span></div><div><Volume2 size={17}/><span><strong>Torcida liberada!</strong><small>Boa sorte a todos</small></span></div><div className="footer-mark"><Crown size={17}/> FEITO PARA A EQUIPE CGAUX</div></section>
+      {celebration && <div className="victory-overlay" role="dialog" aria-modal="true" aria-label="Prêmio conquistado">
+        <div className="victory-card">
+          <div className="victory-trophy"><Trophy size={42}/></div>
+          <div className="victory-kicker">TEMOS UM VENCEDOR!</div>
+          <h2>{celebration.title}</h2>
+          <p className="victory-prize">{celebration.description}</p>
+          <div className="victory-winner">{celebration.winners.map(card => card.name).join(" • ")}</div>
+          <p className="victory-congrats">Parabéns! A equipe CGAUX está na torcida!</p>
+          <button className="primary-btn" onClick={() => setCelebration(null)}>Continuar bingo <Sparkles size={17}/></button>
+        </div>
+      </div>}
       <footer> BINGO CGAUX <span>•</span> QUE A SORTE ESTEJA COM VOCÊ!</footer>
     </main>
   );
