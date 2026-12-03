@@ -377,13 +377,12 @@ footer {text-align:center;padding:18px 0 0;color:#a3ada3;font-size:8px;letter-sp
 @media (prefers-reduced-motion:reduce) { .victory-overlay,.victory-card,.victory-overlay::before,.victory-overlay::after { animation:none!important; } }
 
 
-/* Marcação manual com efeito de palito */
+/* Marcação manual com feijãozinho tradicional */
 .manual-cell { position:relative; width:100%; padding:0; font:inherit; cursor:pointer; appearance:none; -webkit-appearance:none; }
 .manual-cell:disabled { cursor:not-allowed; opacity:.48; filter:saturate(.65); }
 .manual-cell:not(:disabled):hover { transform:translateY(-2px) scale(1.035); box-shadow:0 0 0 2px #e3bf6a88,0 5px 15px #e3bf6a33; }
 .manual-cell.marked-cell { overflow:visible; }
-.mark-stick { position:absolute; z-index:2; width:4px; height:27px; left:50%; top:50%; border-radius:3px 3px 1px 1px; background:linear-gradient(90deg,#68401d 0%,#d7a45e 42%,#875326 100%); box-shadow:1px 2px 3px #0008; transform:translate(-50%,-50%) rotate(42deg); transform-origin:50% 85%; animation:stick-poke .42s cubic-bezier(.18,.8,.28,1.35) both; pointer-events:none; }
-.mark-stick::before { content:""; position:absolute; top:-3px; left:-1px; width:6px; height:6px; border-radius:50%; background:#b62e25; box-shadow:0 0 5px #b62e2577; }
-.mark-stick::after { content:""; position:absolute; bottom:-3px; left:1px; width:2px; height:5px; background:#4b2c15; clip-path:polygon(0 0,100% 0,50% 100%); }
-@keyframes stick-poke { 0% { opacity:0; transform:translate(-50%,-115%) rotate(18deg) scale(.85); } 55% { opacity:1; transform:translate(-50%,-35%) rotate(48deg) scale(1.06); } 78% { transform:translate(-50%,-58%) rotate(39deg) scale(.98); } 100% { opacity:1; transform:translate(-50%,-50%) rotate(42deg) scale(1); } }
-@media (prefers-reduced-motion:reduce) { .mark-stick { animation:none!important; } }
+.mark-bean { position:absolute; z-index:2; width:19px; height:13px; left:50%; top:50%; border-radius:55% 48% 52% 46%; background:radial-gradient(ellipse at 32% 25%,#a77a45 0%,#75451f 48%,#482711 100%); border:1px solid #3b210f; box-shadow:1px 2px 3px #0009,inset 1px 1px 2px #d4a36a88; transform:translate(-50%,-50%) rotate(-28deg); pointer-events:none; animation:bean-drop .28s cubic-bezier(.2,1.35,.4,1) both; }
+.mark-bean::after { content:""; position:absolute; width:2px; height:8px; left:50%; top:2px; border-radius:2px; background:#3d210f99; transform:translateX(-50%) rotate(12deg); }
+@keyframes bean-drop { 0% { opacity:0; transform:translate(-50%,-95%) rotate(-55deg) scale(.55); } 70% { opacity:1; transform:translate(-50%,-43%) rotate(-20deg) scale(1.12); } 100% { opacity:1; transform:translate(-50%,-50%) rotate(-28deg) scale(1); } }
+@media (prefers-reduced-motion:reduce) { .mark-bean { animation:none!important; } }
