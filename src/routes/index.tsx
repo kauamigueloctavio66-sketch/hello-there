@@ -8,9 +8,9 @@ type DrawState = { numbers: number[]; updatedAt: number; round: number };
 type Card = { name: string; numbers: number[]; id: string };
 type PrizeAward = { id: "vertical" | "horizontal" | "full"; title: string; description: string; winners: Card[]; completedAt: number };
 const PRIZE_RULES = [
-  { id: "vertical" as const, title: "1º prêmio", description: "Coluna vertical completa" },
-  { id: "horizontal" as const, title: "2º prêmio", description: "Linha horizontal completa" },
-  { id: "full" as const, title: "3º prêmio", description: "Cartela cheia" },
+  { id: "vertical" as const, title: "1º prêmio", description: "Caixa de Biz misturada" },
+  { id: "horizontal" as const, title: "2º prêmio", description: "Caixa de Biz branca" },
+  { id: "full" as const, title: "3º prêmio", description: "Caixa de Biz preta" },
 ];
 const ACTIVE_KEY = "cgaux-bingo-active-card";
 const DRAW_PASSWORD = "0000";
@@ -71,6 +71,7 @@ function BingoApp() {
   const [cards, setCards] = useState<Card[]>([]);
   const [name, setName] = useState("");
   const [activeCard, setActiveCard] = useState("");
+  const [manualMarks, setManualMarks] = useState<number[]>([]);
   const [notice, setNotice] = useState("");
   const [celebration, setCelebration] = useState<PrizeAward | null>(null);
   const announcedAwards = useRef("");
@@ -105,9 +106,27 @@ function BingoApp() {
 
   useEffect(() => { if (activeCard) localStorage.setItem(ACTIVE_KEY, activeCard); else localStorage.removeItem(ACTIVE_KEY); }, [activeCard]);
 
+  useEffect(() => {
+    if (!activeCard) { setManualMarks([]); return; }
+    try {
+      const saved = localStorage.getItem(`cgaux-bingo-marks:${activeCard}:round-${draw.round}`);
+      setManualMarks(saved ? JSON.parse(saved) as number[] : []);
+    } catch { setManualMarks([]); }
+  }, [activeCard, draw.round]);
+
+  function toggleManualMark(number: number) {
+    if (!activeCard || !drawnSet.has(number)) return;
+    setManualMarks(previous => {
+      const next = previous.includes(number) ? previous.filter(item => item !== number) : [...previous, number];
+      localStorage.setItem(`cgaux-bingo-marks:${activeCard}:round-${draw.round}`, JSON.stringify(next));
+      return next;
+    });
+  }
+
   const active = cards.find(card => card.id === activeCard);
   const drawnSet = useMemo(() => new Set(draw.numbers), [draw.numbers]);
-  const markedCount = active ? active.numbers.filter(n => n === 0 || drawnSet.has(n)).length : 0;
+  const markedSet = useMemo(() => new Set(manualMarks), [manualMarks]);
+  const markedCount = active ? active.numbers.filter(n => n === 0 || markedSet.has(n)).length : 0;
   const prizeAwards = useMemo(() => calculatePrizeAwards(cards, draw.numbers), [cards, draw.numbers]);
   const winner = active ? active.numbers.every(n => n === 0 || drawnSet.has(n)) : false;
 
@@ -205,8 +224,11 @@ function BingoApp() {
               <div className="bingo-board">
                 {columns.map(col => <div className="bingo-letter" key={col.letter}>{col.letter}</div>)}
                 {Array.from({length:25}, (_, i) => {
-                  const n = active.numbers[i] ?? 0; const marked = n === 0 || drawnSet.has(n);
-                  return <div key={i} className={n === 0 ? "bingo-cell free-cell" : marked ? "bingo-cell marked-cell" : "bingo-cell"}>{n === 0 ? <span>★</span> : <>{n}{marked && <i>✓</i>}</>}</div>;
+                  const n = active.numbers[i] ?? 0;
+                  const marked = n === 0 || markedSet.has(n);
+                  return n === 0
+                    ? <div key={i} className="bingo-cell free-cell"><span>★</span></div>
+                    : <button key={i} type="button" aria-label={`Marcar número ${n}`} aria-pressed={marked} disabled={!drawnSet.has(n)} onClick={() => toggleManualMark(n)} className={marked ? "bingo-cell marked-cell manual-cell" : "bingo-cell manual-cell"}>{n}{marked && <span className="mark-stick" aria-hidden="true"/>}</button>;
                 })}
               </div>
               <div className="progress-row"><span>Números marcados</span><strong>{markedCount}/25</strong></div><div className="progress-track"><span style={{width: `${markedCount / 25 * 100}%`}}/></div>
@@ -222,7 +244,7 @@ function BingoApp() {
                   </div>;
                 })}
               </div>
-              <p className="helper-note"><Wifi size={14}/> Sua cartela acompanha os sorteios automaticamente.</p>
+              <p className="helper-note"><Wifi size={14}/> Quando o número sair, clique nele para marcar sua cartela. Clique novamente para desmarcar.</p>
             </>}
             {notice && <p className="notice">{notice}</p>}
           </div>
