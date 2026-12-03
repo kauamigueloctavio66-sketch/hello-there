@@ -228,7 +228,7 @@ function BingoApp() {
                   const marked = n === 0 || markedSet.has(n);
                   return n === 0
                     ? <div key={i} className="bingo-cell free-cell"><span>★</span></div>
-                    : <button key={i} type="button" aria-label={`Marcar número ${n}`} aria-pressed={marked} disabled={!drawnSet.has(n)} onClick={() => toggleManualMark(n)} className={marked ? "bingo-cell marked-cell manual-cell" : "bingo-cell manual-cell"}>{n}{marked && <span className="mark-stick" aria-hidden="true"/>}</button>;
+                    : <button key={i} type="button" aria-label={`Marcar número ${n}`} aria-pressed={marked} disabled={!drawnSet.has(n)} onClick={() => toggleManualMark(n)} className={marked ? "bingo-cell marked-cell manual-cell" : "bingo-cell manual-cell"}>{n}{marked && <span className="mark-bean" aria-hidden="true"/>}</button>;
                 })}
               </div>
               <div className="progress-row"><span>Números marcados</span><strong>{markedCount}/25</strong></div><div className="progress-track"><span style={{width: `${markedCount / 25 * 100}%`}}/></div>
