@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Bingo, ClipboardList, Crown, Dices, History, House, RefreshCw, Sparkles, Ticket, Trophy, Users, Volume2, Wifi } from "lucide-react";
+import { ClipboardList, Crown, Dices, History, House, RefreshCw, Sparkles, Ticket, Trophy, Users, Volume2, Wifi } from "lucide-react";
 
 type DrawState = { numbers: number[]; updatedAt: number; round: number };
 type Card = { name: string; numbers: number[]; id: string };
@@ -75,7 +75,7 @@ function BingoApp() {
   return (
     <main className="bingo-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="Bingo CGAUX início"><span className="brand-mark"><Bingo size={25}/></span><span><strong>CGAUX</strong><small>BINGO DA EQUIPE</small></span></a>
+        <a className="brand" href="/" aria-label="Bingo CGAUX início"><span className="brand-mark"><Dices size={25}/></span><span><strong>CGAUX</strong><small>BINGO DA EQUIPE</small></span></a>
         <div className="live-pill"><span className="live-dot"/> RODADA {String(draw.round).padStart(2, "0")} <span className="live-divider"/> <Wifi size={14}/> AO VIVO</div>
       </header>
 
