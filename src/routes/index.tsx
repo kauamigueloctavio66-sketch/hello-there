@@ -6,7 +6,6 @@ type Participant = { id: string; name: string; address: string; phone: string; c
 type Draw = { id: string; title: string; description: string; prize: string; rule: "horizontal" | "vertical" | "full"; status: "active" | "paused" | "closed"; numbers: number[]; createdAt: string };
 type Entry = { id: string; participantId: string; drawId: string; numbers: number[]; createdAt: string };
 type Store = { participants: Participant[]; draws: Draw[]; entries: Entry[] };
-const KEY = "inappi-bingo-prototype-v1";
 const columns = [{ letter: "B", min: 1 }, { letter: "I", min: 16 }, { letter: "N", min: 31 }, { letter: "G", min: 46 }, { letter: "O", min: 61 }];
 const emptyStore: Store = { participants: [], draws: [], entries: [] };
 const id = () => crypto.randomUUID();
@@ -34,13 +33,10 @@ function getWinner(entry: Entry, draw: Draw) {
   if (draw.rule === "full") lines.push(entry.numbers);
   return lines.some(line => line.every(n => n === 0 || called.has(n)));
 }
-function readStore(): Store {
-  try { const raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) as Store : sample; } catch { return sample; }
-}
 export const Route = createFileRoute("/")({ component: BingoApp });
 
 function BingoApp() {
-  const [store, setStore] = useState<Store>(emptyStore);
+  const [store, setStore] = useState<Store>(sample);
   const [page, setPage] = useState<"participant" | "admin" | "presenter">("participant");
   const [participantId, setParticipantId] = useState("");
   const [selectedDrawId, setSelectedDrawId] = useState("");
@@ -54,8 +50,6 @@ function BingoApp() {
   const [editingDrawId, setEditingDrawId] = useState("");
   const [notice, setNotice] = useState("");
 
-  useEffect(() => { setStore(readStore()); }, []);
-  useEffect(() => { if (store.draws.length || store.participants.length || store.entries.length) localStorage.setItem(KEY, JSON.stringify(store)); }, [store]);
   const participant = store.participants.find(p => p.id === participantId);
   const activeDraws = store.draws.filter(d => d.status === "active");
   const selectedDraw = store.draws.find(d => d.id === selectedDrawId);
