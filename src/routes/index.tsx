@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
-import { Dices, Ticket, Users, Trophy, Plus, Play, RotateCcw, ShieldCheck, UserRound, CalendarDays, Check, LogOut } from "lucide-react";
+import { Dices, Ticket, Users, Trophy, Plus, Play, RotateCcw, ShieldCheck, UserRound, Check } from "lucide-react";
 
 type Participant = { id: string; name: string; address: string; phone: string; createdAt: string };
 type Draw = { id: string; title: string; description: string; prize: string; rule: "horizontal" | "vertical" | "full"; status: "active" | "paused" | "closed"; numbers: number[]; createdAt: string };
@@ -53,7 +53,6 @@ function BingoApp() {
   const [rule, setRule] = useState<Draw["rule"]>("horizontal");
   const [editingDrawId, setEditingDrawId] = useState("");
   const [notice, setNotice] = useState("");
-  const [demoAdmin, setDemoAdmin] = useState(false);
 
   useEffect(() => { setStore(readStore()); }, []);
   useEffect(() => { if (store.draws.length || store.participants.length || store.entries.length) localStorage.setItem(KEY, JSON.stringify(store)); }, [store]);
@@ -112,8 +111,8 @@ function BingoApp() {
     <section className="inappi-hero"><div className="inappi-kicker">PARTICIPAÇÃO • TRANSPARÊNCIA • SOLIDARIEDADE</div><h1>Seu próximo prêmio<br/><em>pode estar aqui.</em></h1><p>Cadastre-se uma única vez e participe dos sorteios disponíveis do INAPPI.</p><div className="inappi-hero-stat"><strong>75</strong><span>NÚMEROS POR CARTELA</span></div></section>
     <nav className="inappi-nav">
       <button className={page === "participant" ? "selected" : ""} onClick={() => setPage("participant")}><UserRound size={17}/> Participante</button>
-      <button className={page === "admin" ? "selected" : ""} onClick={() => { setPage("admin"); setDemoAdmin(true); }}><ShieldCheck size={17}/> Administração</button>
-      <button className={page === "presenter" ? "selected" : ""} onClick={() => { setPage("presenter"); setDemoAdmin(true); }}><Dices size={17}/> Apresentador</button>
+      <button className={page === "admin" ? "selected" : ""} onClick={() => { setPage("admin"); }}><ShieldCheck size={17}/> Administração</button>
+      <button className={page === "presenter" ? "selected" : ""} onClick={() => { setPage("presenter"); }}><Dices size={17}/> Apresentador</button>
     </nav>
     {page === "participant" && <section className="inappi-content">
       {!participant ? <div className="inappi-panel inappi-form-panel"><div className="inappi-section-title"><span>01 / CADASTRO</span><h2>Seus dados</h2><p>Preencha sua ficha uma única vez. Ela será vinculada aos sorteios em que você participar.</p></div>
