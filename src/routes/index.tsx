@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Dices, Ticket, Users, Trophy, Plus, Play, RotateCcw, ShieldCheck, UserRound, Check } from "lucide-react";
 
 type Participant = { id: string; name: string; address: string; phone: string; createdAt: string };
@@ -58,7 +58,7 @@ function BingoApp() {
   const winners = selectedDraw ? drawEntries.filter(e => getWinner(e, selectedDraw)) : [];
   const noticeBox = notice ? <div className="inappi-notice" role="status">{notice}</div> : null;
 
-  function saveParticipant(e: React.FormEvent) {
+  function saveParticipant(e: FormEvent) {
     e.preventDefault();
     if (!name.trim() || !address.trim() || !phone.trim()) { setNotice("Preencha os três campos para continuar."); return; }
     const existing = store.participants.find(p => p.name.trim().toLocaleLowerCase("pt-BR") === name.trim().toLocaleLowerCase("pt-BR") && p.phone.replace(/\\D/g, "") === phone.replace(/\\D/g, ""));
