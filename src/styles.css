@@ -386,3 +386,47 @@ footer {text-align:center;padding:18px 0 0;color:#a3ada3;font-size:8px;letter-sp
 .mark-bean::after { content:""; position:absolute; width:2px; height:8px; left:50%; top:2px; border-radius:2px; background:#3d210f99; transform:translateX(-50%) rotate(12deg); }
 @keyframes bean-drop { 0% { opacity:0; transform:translate(-50%,-95%) rotate(-55deg) scale(.55); } 70% { opacity:1; transform:translate(-50%,-43%) rotate(-20deg) scale(1.12); } 100% { opacity:1; transform:translate(-50%,-50%) rotate(-28deg) scale(1); } }
 @media (prefers-reduced-motion:reduce) { .mark-bean { animation:none!important; } }
+
+/* INAPPI bingo - cadastro, rodada e administração */
+.inappi-bingo .brand strong{letter-spacing:2.5px}
+.inappi-bingo .hero{min-height:270px;background:radial-gradient(ellipse at 78% 40%,#59451c 0%,#21190d 43%,#100e0a 100%);border:1px solid #6a5126;box-shadow:0 25px 65px -35px #e3bf6a66}
+.inappi-bingo .hero::after{content:"";position:absolute;right:6%;top:12%;width:180px;height:180px;border-radius:50%;border:1px solid #e3bf6a55;box-shadow:0 0 0 14px #e3bf6a0b,0 0 0 30px #e3bf6a08,0 0 65px #e3bf6a22}
+.inappi-bingo .hero-stamp{z-index:2;margin-right:4%;background:#100e0acc;border-color:#e3bf6a88}
+.inappi-bingo .hero-stamp span{color:#f6dd9a;text-shadow:0 0 20px #e3bf6a88}
+.inappi-bingo .inappi-register-form{display:grid;gap:12px;text-align:left;margin-top:19px}
+.inappi-bingo .inappi-register-form label,.inappi-bingo .inappi-room-form label{display:grid;gap:6px;color:#d7c9a8;font-size:9px;font-weight:900;letter-spacing:1.1px;text-align:left}
+.inappi-bingo .inappi-register-form input,.inappi-bingo .inappi-room-form input,.inappi-bingo .inappi-room-form select{width:100%;min-width:0;box-sizing:border-box;padding:12px 13px;border:1px solid #4b402b;border-radius:9px;background:#100e0a;color:#f5ecd8;font-size:12px;outline:none}
+.inappi-bingo .inappi-register-form input:focus,.inappi-bingo .inappi-room-form input:focus,.inappi-bingo .inappi-room-form select:focus{border-color:#e3bf6a;box-shadow:0 0 0 3px #e3bf6a20}
+.inappi-bingo .inappi-privacy-note{display:flex;align-items:flex-start;gap:7px;margin:2px 0;color:#a99b7e;font-size:9px;line-height:1.55}
+.inappi-bingo .inappi-privacy-note svg{flex:0 0 auto;color:#e3bf6a}
+.inappi-bingo .compact-empty{margin-top:28px}
+.inappi-bingo .inappi-checkmark{position:absolute;right:4px;top:3px;display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#198b4b;color:white;font:900 11px/1 system-ui;box-shadow:0 1px 5px #0007}
+.inappi-bingo .inappi-round-prize{display:flex;align-items:center;gap:12px;max-width:430px;margin:18px auto 0;padding:13px;border:1px solid #6a5126;border-radius:12px;background:linear-gradient(110deg,#3a2c12,#17130d)}
+.inappi-bingo .inappi-round-prize>svg{flex:0 0 auto;color:#f6dd9a}
+.inappi-bingo .inappi-round-prize div{display:grid;gap:4px}
+.inappi-bingo .inappi-round-prize b{color:#d7c9a8;font-size:8px;letter-spacing:1.4px}
+.inappi-bingo .inappi-round-prize strong{color:#fff0c9;font-size:14px}
+.inappi-bingo .inappi-round-prize small{color:#b9ac8f;font-size:9px}
+.inappi-bingo .inappi-admin-note{padding:12px;border:1px solid #6a5126;border-radius:9px;background:#e3bf6a12;color:#c9b98f;font-size:11px;line-height:1.6}
+.inappi-bingo .inappi-room-form{display:grid;gap:12px;margin-top:20px;padding:17px;border:1px solid #554322;border-radius:13px;background:linear-gradient(150deg,#201a10,#100e0a)}
+.inappi-bingo .inappi-room-heading{display:flex;align-items:center;gap:8px;margin-bottom:2px;color:#f6dd9a;font-size:10px;letter-spacing:1.5px}
+.inappi-bingo .inappi-multi-toggle{display:flex!important;align-items:center;gap:9px!important;color:#d8c9a8!important;font-size:10px!important;letter-spacing:0!important;line-height:1.45}
+.inappi-bingo .inappi-multi-toggle input{width:16px!important;height:16px;accent-color:#d8b65e}
+.inappi-bingo .inappi-reset-all{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;padding:12px;border:1px solid #985044;border-radius:9px;background:#8e473d18;color:#e5a096;font-size:10px;font-weight:900;cursor:pointer}
+.inappi-bingo .inappi-reset-all:hover{background:#8e473d30;border-color:#d98b7e}
+.inappi-bingo .inappi-admin-summary{display:grid;gap:7px;margin-top:14px}
+.inappi-bingo .inappi-admin-summary>div{display:flex;align-items:center;gap:8px;color:#b9ac8f;font-size:9px}
+.inappi-bingo .inappi-admin-summary svg{color:#e3bf6a}
+.inappi-bingo .inappi-winners-list{margin-top:18px;padding:15px;border:1px solid #5c4926;border-radius:12px;background:#100e0a}
+.inappi-bingo .inappi-winners-list>div:not(.prize-progress-heading){display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #ffffff12;color:#f6dd9a;font-size:11px}
+.inappi-bingo .inappi-winners-list>p{margin:0;color:#a99b7e;font-size:10px}
+@media(max-width:520px){.inappi-bingo .hero{min-height:190px}.inappi-bingo .hero::after{right:-60px;width:150px;height:150px}.inappi-bingo .hero-stamp{margin-right:0}.inappi-bingo .inappi-round-prize{padding:11px}.inappi-bingo .inappi-room-form{padding:13px}}
+
+.inappi-bingo .inappi-admin-participants{display:grid;gap:8px;margin-top:17px;padding:14px;border:1px solid #554322;border-radius:12px;background:#100e0a}
+.inappi-bingo .inappi-admin-participants>.inappi-room-heading{display:flex;align-items:center;gap:8px;color:#f6dd9a;font-size:9px;letter-spacing:1px}
+.inappi-bingo .inappi-admin-participants>.inappi-room-heading span{margin-left:auto;color:#d8c9a8}
+.inappi-bingo .inappi-admin-participants article{display:grid;gap:4px;padding:10px 0;border-top:1px solid #ffffff12}
+.inappi-bingo .inappi-admin-participants article strong{color:#f3ead6;font-size:10px}
+.inappi-bingo .inappi-admin-participants article small{color:#b9ac8f;font-size:9px;line-height:1.5;overflow-wrap:anywhere}
+.inappi-bingo .inappi-admin-participants article em{color:#d9bd70;font-size:8px;font-style:normal;font-weight:800}
+.inappi-bingo .inappi-admin-participants>p{margin:0;color:#b9ac8f;font-size:10px}
