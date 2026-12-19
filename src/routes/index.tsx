@@ -51,6 +51,7 @@ function BingoApp() {
   const [manualMarks,setManualMarks] = useState<number[]>([]);
   const [notice,setNotice] = useState("");
   const [celebration,setCelebration] = useState<string[]>([]);
+  const [claimedWinnerIds,setClaimedWinnerIds] = useState<string[]>([]);
 
   const active = cards.find(card => card.participantId === currentParticipant);
   const participant = participants.find(person => person.id === currentParticipant);
@@ -86,11 +87,12 @@ function BingoApp() {
     const n=remaining[Math.floor(Math.random()*remaining.length)]!;
     const next={...draw,numbers:[...draw.numbers,n]};
     setDraw(next);
-    const newWinners=cards.filter(card=>hasWon(card,next) && !participants.find(p=>p.id===card.participantId)?.won);
+    const newWinners=cards.filter(card=>hasWon(card,next) && !claimedWinnerIds.includes(card.id) && !participants.find(p=>p.id===card.participantId)?.won);
     if(newWinners.length){
       const slots=draw.prize.multipleWinners ? draw.prize.winnerLimit : 1;
       const accepted=newWinners.slice(0,slots);
       setParticipants(prev=>prev.map(p=>accepted.some(c=>c.participantId===p.id)?{...p,won:true}:p));
+      setClaimedWinnerIds(prev=>[...prev,...accepted.map(c=>c.id)]);
       setCelebration(accepted.map(c=>participants.find(p=>p.id===c.participantId)?.name??"Participante"));
       setNotice(accepted.length===1?"Temos um ganhador!":"Temos ganhadores!");
     } else setNotice(`Número ${numberLabel(n)} sorteado!`);
@@ -100,11 +102,11 @@ function BingoApp() {
     if(!roomTitle.trim()||!prizeTitle.trim()){setNotice("Informe o nome da sala e o prêmio.");return;}
     const limit=multipleWinners?Math.max(2,Math.min(100,Number(winnerLimit)||2)):1;
     setDraw({id:uid(),title:roomTitle.trim(),prize:{title:prizeTitle.trim(),rule,winnerLimit:limit,multipleWinners},numbers:[],round:draw.round+1,status:"active"});
-    setCards([]);setManualMarks([]);setNotice("Nova rodada criada. As cartelas anteriores foram encerradas.");
+    setCards([]);setManualMarks([]);setClaimedWinnerIds([]);setNotice("Nova rodada criada. As cartelas anteriores foram encerradas.");
   }
   function resetEverything() {
     if(!window.confirm("ATENÇÃO: isso apagará todas as cartelas desta rodada e zerará os números sorteados. Os cadastros demonstrativos serão mantidos. Deseja continuar?"))return;
-    setCards([]);setDraw(prev=>({...prev,numbers:[],round:prev.round+1,status:"active"}));setManualMarks([]);setNotice("Rodada zerada. Todas as cartelas foram apagadas.");
+    setCards([]);setDraw(prev=>({...prev,numbers:[],round:prev.round+1,status:"active"}));setManualMarks([]);setClaimedWinnerIds([]);setNotice("Rodada zerada. Todas as cartelas foram apagadas.");
   }
   function undoLast() { if(draw.numbers.length)setDraw(prev=>({...prev,numbers:prev.numbers.slice(0,-1)})); }
   function toggleMark(n:number) { if(!drawnSet.has(n))return;setManualMarks(prev=>prev.includes(n)?prev.filter(x=>x!==n):[...prev,n]); }
@@ -136,7 +138,7 @@ function BingoApp() {
         <div className="inappi-winners-list"><div className="prize-progress-heading"><Trophy size={16}/> POSSÍVEIS GANHADORES</div>{winners.length?winners.map(card=><div key={card.id}><Crown size={15}/>{participants.find(p=>p.id===card.participantId)?.name??"Participante"}</div>):<p>Nenhuma cartela completou a regra ainda.</p>}</div>
       </div>
       <aside className="panel called-panel"><div className="panel-heading compact"><h3><ClipboardList size={18}/> Histórico do sorteio</h3><span>{draw.numbers.length}/75</span></div><div className="called-grid">{draw.numbers.length?[...draw.numbers].reverse().map((n,i)=><div className={i===0?"called-number newest":"called-number"} key={n}><small>{columns[Math.floor((n-1)/15)]?.letter}</small>{n}</div>):<div className="called-empty"><Dices size={30}/><p>Os números sorteados vão aparecer aqui.</p></div>}</div>
-        <form className="inappi-room-form" onSubmit={saveRoom}><div className="inappi-room-heading"><Settings2 size={17}/><b>CRIAR NOVA RODADA</b></div><label>Nome da sala/rodada<input value={roomTitle} onChange={e=>setRoomTitle(e.target.value)} placeholder="Ex.: Bingo de Natal"/></label><label>Prêmio da rodada<input value={prizeTitle} onChange={e=>setPrizeTitle(e.target.value)} placeholder="Ex.: Chapinha"/></label><label>Regra para ganhar<select value={rule} onChange={e=>setRule(e.target.value as Rule)}><option value="horizontal">Completar uma linha horizontal</option><option value="vertical">Completar uma coluna vertical</option><option value="full">Completar a cartela inteira</option></select></label><label className="inappi-multi-toggle"><input type="checkbox" checked={multipleWinners} onChange={e=>setMultipleWinners(e.target.checked)}/> Permitir mais de um ganhador para este prêmio</label>{multipleWinners&&<label>Quantidade de prêmios/ganhadores<input type="number" min="2" max="100" value={winnerLimit} onChange={e=>setWinnerLimit(e.target.value)}/></label>}<button className="primary-btn full-btn" type="submit"><Plus size={17}/> Criar nova rodada</button></form>
+        <form className="inappi-room-form" onSubmit={saveRoom}><div className="inappi-room-heading"><Settings2 size={17}/><b>CRIAR NOVA RODADA</b></div><label>Nome da sala/rodada<input value={roomTitle} onChange={e=>setRoomTitle(e.target.value)} placeholder="Ex.: Bingo de Natal"/></label><label>Prêmio da rodada<input value={prizeTitle} onChange={e=>setPrizeTitle(e.target.value)} placeholder="Ex.: Chapinha"/></label><label>Regra para ganhar<select value={rule} onChange={e=>setRule(e.target.value as Rule)}><option value="horizontal">Completar uma linha horizontal</option><option value="vertical">Completar uma coluna vertical</option><option value="full">Completar a cartela inteira</option></select></label><label className="inappi-multi-toggle"><input type="checkbox" checked={multipleWinners} onChange={e=>{setMultipleWinners(e.target.checked);if(e.target.checked)setWinnerLimit("2");}}/> Permitir mais de um ganhador para este prêmio</label>{multipleWinners&&<label>Quantidade de prêmios/ganhadores<input type="number" min="2" max="100" value={winnerLimit} onChange={e=>setWinnerLimit(e.target.value)}/></label>}<button className="primary-btn full-btn" type="submit"><Plus size={17}/> Criar nova rodada</button></form>
         <button className="inappi-reset-all" onClick={resetEverything}><RefreshCw size={16}/> Apagar todas as cartelas e zerar a rodada</button>
         <div className="inappi-admin-summary"><div><Users size={15}/><span>{participants.length} cadastros</span></div><div><Ticket size={15}/><span>{cards.length} cartelas</span></div><div><ShieldCheck size={15}/><span>Modo demonstração</span></div></div>
       </aside>
