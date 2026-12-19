@@ -421,3 +421,12 @@ footer {text-align:center;padding:18px 0 0;color:#a3ada3;font-size:8px;letter-sp
 .inappi-bingo .inappi-winners-list>div:not(.prize-progress-heading){display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #ffffff12;color:#f6dd9a;font-size:11px}
 .inappi-bingo .inappi-winners-list>p{margin:0;color:#a99b7e;font-size:10px}
 @media(max-width:520px){.inappi-bingo .hero{min-height:190px}.inappi-bingo .hero::after{right:-60px;width:150px;height:150px}.inappi-bingo .hero-stamp{margin-right:0}.inappi-bingo .inappi-round-prize{padding:11px}.inappi-bingo .inappi-room-form{padding:13px}}
+
+.inappi-bingo .inappi-admin-participants{display:grid;gap:8px;margin-top:17px;padding:14px;border:1px solid #554322;border-radius:12px;background:#100e0a}
+.inappi-bingo .inappi-admin-participants>.inappi-room-heading{display:flex;align-items:center;gap:8px;color:#f6dd9a;font-size:9px;letter-spacing:1px}
+.inappi-bingo .inappi-admin-participants>.inappi-room-heading span{margin-left:auto;color:#d8c9a8}
+.inappi-bingo .inappi-admin-participants article{display:grid;gap:4px;padding:10px 0;border-top:1px solid #ffffff12}
+.inappi-bingo .inappi-admin-participants article strong{color:#f3ead6;font-size:10px}
+.inappi-bingo .inappi-admin-participants article small{color:#b9ac8f;font-size:9px;line-height:1.5;overflow-wrap:anywhere}
+.inappi-bingo .inappi-admin-participants article em{color:#d9bd70;font-size:8px;font-style:normal;font-weight:800}
+.inappi-bingo .inappi-admin-participants>p{margin:0;color:#b9ac8f;font-size:10px}
