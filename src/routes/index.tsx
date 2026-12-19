@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState, type FormEvent } from "react";
+import globo from "@/assets/globo-bingo.jpg.asset.json";
 import { ClipboardList, Crown, Dices, History, LockKeyhole, RefreshCw, Sparkles, Ticket, Trophy, Users, Wifi, Settings2, Plus, CheckCircle2, ShieldCheck } from "lucide-react";
 
 type Rule = "horizontal" | "vertical" | "full";
@@ -113,7 +114,7 @@ function BingoApp() {
 
   return <main className="bingo-shell inappi-bingo">
     <header className="topbar"><a className="brand" href="/" aria-label="Bingo INAPPI início"><span className="brand-mark"><Dices size={25}/></span><span><strong>INAPPI</strong><small>BINGO SOLIDÁRIO</small></span></a><div className="live-pill"><span className="live-dot"/> RODADA {String(draw.round).padStart(2,"0")} <span className="live-divider"/><Wifi size={14}/> AO VIVO</div></header>
-    <section className="hero inappi-hero"><div className="hero-copy"><div className="eyebrow"><Sparkles size={14}/> SOLIDARIEDADE • ALEGRIA • PARTICIPAÇÃO</div><h1>Boa sorte no <em>Bingo INAPPI!</em></h1><p>Entre na rodada, acompanhe os números e torça pelo seu prêmio.</p></div><div className="hero-stamp"><span>75</span><small>NÚMEROS<br/>NA DISPUTA</small></div><div className="hero-glow"/><div className="hero-orb orb-one"/><div className="hero-orb orb-two"/></section>
+    <section className="hero inappi-hero"><div className="hero-copy"><div className="eyebrow"><Sparkles size={14}/> SOLIDARIEDADE • ALEGRIA • PARTICIPAÇÃO</div><h1>Boa sorte no <em>Bingo INAPPI!</em></h1><p>Entre na rodada, acompanhe os números e torça pelo seu prêmio.</p></div><div className="hero-stamp"><span>75</span><small>NÚMEROS<br/>NA DISPUTA</small></div><img className="hero-art" src={globo.url} alt="Globo profissional de bingo"/><div className="hero-glow"/><div className="hero-orb orb-one"/><div className="hero-orb orb-two"/></section>
     <nav className="main-tabs" aria-label="Áreas do bingo"><button className={page==="card"?"main-tab active":"main-tab"} onClick={()=>setPage("card")}><Ticket size={18}/> Minha cartela <span>01</span></button><button className={page==="draw"?"main-tab active":"main-tab"} onClick={()=>setPage("draw")}><Dices size={18}/> Painel do sorteio <span>02</span></button></nav>
     {page==="card"?<section className="content-grid">
       <div className="panel card-panel"><div className="panel-heading"><div><div className="eyebrow dark-eyebrow">PARTICIPANTE</div><h2>Sua cartela</h2></div><span className="panel-icon"><Ticket size={19}/></span></div>
