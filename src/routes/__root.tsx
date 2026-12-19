@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { supabase } from "@/integrations/supabase/client";
 
 function NotFoundComponent() {
   return (
@@ -81,14 +82,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Bingo CGAUX | Sorteio da equipe" },
-      { name: "description", content: "Cartelas e sorteio ao vivo do Bingo da equipe CGAUX." },
-      { name: "author", content: "CGAUX" },
-      { property: "og:title", content: "Bingo CGAUX" },
-      { property: "og:description", content: "Participe do bingo e acompanhe os números sorteados." },
+      { title: "Bingo INAPPI | Sorteios ao vivo" },
+      { name: "description", content: "Cadastro único, cartelas e sorteios ao vivo do Bingo INAPPI." },
+      { name: "author", content: "INAPPI" },
+      { property: "og:title", content: "Bingo INAPPI" },
+      { property: "og:description", content: "Participe dos sorteios e acompanhe os números em tempo real." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:site", content: "@Lovable" },
     ],
     links: [
       {
@@ -123,6 +123,16 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      void router.invalidate();
+      if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+    });
+    return () => data.subscription.unsubscribe();
+  }, [queryClient, router]);
 
   return (
     <QueryClientProvider client={queryClient}>

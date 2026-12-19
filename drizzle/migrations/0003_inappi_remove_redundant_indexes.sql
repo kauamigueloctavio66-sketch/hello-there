@@ -1,0 +1,3 @@
+DROP INDEX public.inappi_participants_auth_user_id_idx;
+DROP INDEX public.inappi_participations_participant_draw_idx;
+DROP INDEX public.user_roles_user_id_idx;

@@ -430,3 +430,27 @@ footer {text-align:center;padding:18px 0 0;color:#a3ada3;font-size:8px;letter-sp
 .inappi-bingo .inappi-admin-participants article small{color:#b9ac8f;font-size:9px;line-height:1.5;overflow-wrap:anywhere}
 .inappi-bingo .inappi-admin-participants article em{color:#d9bd70;font-size:8px;font-style:normal;font-weight:800}
 .inappi-bingo .inappi-admin-participants>p{margin:0;color:#b9ac8f;font-size:10px}
+
+/* Cadastro autenticado, consentimento e múltiplos sorteios */
+.inappi-bingo .inappi-registration-card{max-width:460px}
+.inappi-bingo .inappi-draw-picker{display:grid;gap:7px;margin:0 0 18px;color:#d7c9a8;font-size:10px;font-weight:900;letter-spacing:1px;text-align:left}
+.inappi-bingo .inappi-draw-picker select{width:100%;min-width:0;box-sizing:border-box;padding:13px 14px;border:1px solid #6a5126;border-radius:10px;background:#100e0a;color:#f6dd9a;font-size:12px;outline:none}
+.inappi-bingo .inappi-draw-picker select:focus{border-color:#e3bf6a;box-shadow:0 0 0 3px #e3bf6a20}
+.inappi-bingo .inappi-age-declaration{display:grid;gap:9px;margin:2px 0;padding:12px;border:1px solid #4b402b;border-radius:9px}
+.inappi-bingo .inappi-age-declaration legend{padding:0 6px;color:#d7c9a8;font-size:9px;font-weight:900;letter-spacing:1px}
+.inappi-bingo .inappi-age-declaration label,.inappi-bingo .inappi-consent{display:flex;align-items:flex-start;gap:9px;margin:0;color:#d7c9a8;font-size:10px;font-weight:600;letter-spacing:0;line-height:1.5}
+.inappi-bingo .inappi-age-declaration input,.inappi-bingo .inappi-consent input{flex:0 0 16px;width:16px;height:16px;margin:1px 0 0;padding:0;accent-color:#d8b65e}
+.inappi-bingo .inappi-guardian-fields{display:grid;gap:12px;padding:13px;border:1px solid #6a5126;border-radius:10px;background:#e3bf6a0a}
+.inappi-bingo .inappi-guardian-fields>strong{color:#f6dd9a;font-size:11px}
+.inappi-bingo .inappi-draw-admin-list{display:grid;gap:9px;margin-top:16px;padding:14px;border:1px solid #554322;border-radius:12px;background:#100e0a}
+.inappi-bingo .inappi-draw-admin-list>.inappi-room-heading span{margin-left:auto}
+.inappi-bingo .inappi-draw-admin-list article{display:grid;gap:9px;padding:11px 0;border-top:1px solid #ffffff12}
+.inappi-bingo .inappi-draw-admin-list article>div:first-child{display:grid;gap:3px}
+.inappi-bingo .inappi-draw-admin-list article strong{color:#f3ead6;font-size:11px}
+.inappi-bingo .inappi-draw-admin-list article small{color:#b9ac8f;font-size:9px}
+.inappi-bingo .inappi-draw-admin-list article em{color:#d9bd70;font-size:8px;font-style:normal;font-weight:800;text-transform:uppercase}
+.inappi-bingo .inappi-draw-admin-actions{display:flex;flex-wrap:wrap;gap:6px}
+.inappi-bingo .inappi-draw-admin-actions button{padding:7px 9px;border:1px solid #554322;border-radius:7px;background:#e3bf6a0b;color:#f6dd9a;font-size:9px;font-weight:800;cursor:pointer}
+.inappi-bingo .inappi-draw-admin-actions button:hover:not(:disabled){border-color:#e3bf6a;background:#e3bf6a18}
+.inappi-bingo .inappi-draw-admin-list>p{margin:0;color:#b9ac8f;font-size:10px}
+@media(max-width:520px){.inappi-bingo .inappi-registration-card{max-width:100%}.inappi-bingo .inappi-draw-admin-actions button{flex:1}}

@@ -8,6 +8,27 @@
       "when": 1796311027272,
       "tag": "0000_bingo_shared_state",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797711712583,
+      "tag": "0001_inappi_participants_multiple_draws",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797711756329,
+      "tag": "0002_inappi_save_draw_optional_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797711903406,
+      "tag": "0003_inappi_remove_redundant_indexes",
+      "breakpoints": true
     }
   ]
 }

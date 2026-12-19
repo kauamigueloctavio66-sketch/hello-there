@@ -30,6 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Bingo data
-- Shared game lives in Lovable Cloud: `game_state` (single row id=1: drawn numbers + round) and `cards`; both public read, open writes (no sign-in) so every device joins the same round. Why: team game without accounts.
-- Live sync via realtime postgres_changes on those two tables; only the selected card id stays in localStorage (per-device choice).
-- Visual theme: black and gold "show" style, overrides appended at the end of src/styles.css.
+- INAPPI uses Supabase Auth magic links; `inappi_participants` maps one profile to each auth user, `inappi_draws` holds independent draws, and `inappi_participations` enforces one entry per participant/draw. Why: one reusable registration with multiple draws and private personal data.
+- Reuse `cards` and `game_state`: nullable `participant_id`/`draw_id` preserve legacy rows while new rows belong to a participant and draw; `game_state` has one row per new draw. Why: retain existing history without duplicating game tables.
+- All participant joins and admin draw mutations go through `inappi_*` RPCs that check `auth.uid()`; admins use `user_roles` + `has_role`, never client storage. Why: enforce privacy, unique cards, safe random draws, and admin-only controls in the database.
+- Live sync uses postgres_changes on `inappi_draws`, `game_state`, and `cards`; visual theme remains black and gold with overrides at the end of src/styles.css.
