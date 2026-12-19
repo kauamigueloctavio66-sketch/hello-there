@@ -29,6 +29,27 @@
       "when": 1797711903406,
       "tag": "0003_inappi_remove_redundant_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797712227169,
+      "tag": "0004_inappi_password_admin_server_access",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797712487371,
+      "tag": "0005_inappi_public_draw_change_signal",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797712533187,
+      "tag": "0006_inappi_public_card_change_signal",
+      "breakpoints": true
     }
   ]
 }

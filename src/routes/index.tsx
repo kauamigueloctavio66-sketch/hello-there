@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import {
   CheckCircle2,
   ClipboardList,
@@ -22,6 +23,16 @@ import {
 } from "lucide-react";
 
 import globo from "@/assets/globo-bingo.jpg.asset.json";
+import {
+  drawAdminNumber,
+  getAdminAccess,
+  getAdminData,
+  lockAdmin,
+  resetAdminDraw,
+  saveAdminDraw,
+  undoAdminNumber,
+  unlockAdmin,
+} from "@/lib/admin.functions";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
 import { BINGO_COLUMNS, hasWon, numberLabel, ruleLabel, type WinningRule } from "@/lib/bingo";
@@ -90,6 +101,7 @@ function BingoApp() {
   const [notice, setNotice] = useState("");
   const [email, setEmail] = useState("");
   const [emailSentTo, setEmailSentTo] = useState("");
+  const [adminPassword, setAdminPassword] = useState("");
 
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
@@ -110,6 +122,7 @@ function BingoApp() {
   const [manualMarks, setManualMarks] = useState<Record<string, number[]>>({});
   const [celebration, setCelebration] = useState<string[]>([]);
   const [claimedWinnerIds, setClaimedWinnerIds] = useState<string[]>([]);
+  const [liveConnected, setLiveConnected] = useState(false);
 
   const authQuery = useQuery({
     queryKey: ["auth-user"],
@@ -122,63 +135,86 @@ function BingoApp() {
   });
   const user = authQuery.data ?? null;
 
-  const roleQuery = useQuery({
-    queryKey: ["is-admin", user?.id],
-    enabled: Boolean(user),
-    queryFn: async () => {
-      if (!user) return false;
-      const { data, error } = await supabase.rpc("has_role", { _user_id: user.id, _role: "admin" });
-      if (error) throw error;
-      return data;
-    },
+  const fetchAdminAccess = useServerFn(getAdminAccess);
+  const fetchAdminData = useServerFn(getAdminData);
+  const unlockAdminAccess = useServerFn(unlockAdmin);
+  const lockAdminAccess = useServerFn(lockAdmin);
+  const saveDraw = useServerFn(saveAdminDraw);
+  const drawNumber = useServerFn(drawAdminNumber);
+  const undoNumber = useServerFn(undoAdminNumber);
+  const resetDraw = useServerFn(resetAdminDraw);
+
+  const adminAccessQuery = useQuery({
+    queryKey: ["inappi-admin-access"],
+    queryFn: () => fetchAdminAccess(),
+    staleTime: 30000,
   });
-  const isAdmin = roleQuery.data === true;
-  const roleReady = Boolean(user) && !roleQuery.isPending;
+  const isAdmin = adminAccessQuery.data?.unlocked === true;
+
+  const adminDataQuery = useQuery({
+    queryKey: ["inappi-admin-data"],
+    enabled: isAdmin,
+    queryFn: () => fetchAdminData(),
+  });
 
   const participantsQuery = useQuery({
-    queryKey: ["inappi-participants", user?.id, isAdmin],
-    enabled: roleReady,
+    queryKey: ["inappi-participants", user?.id],
+    enabled: Boolean(user),
     queryFn: async () => {
       const { data, error } = await supabase.from("inappi_participants").select("*").order("created_at");
       if (error) throw error;
       return data;
     },
   });
-  const participants = useMemo(() => participantsQuery.data ?? [], [participantsQuery.data]);
-  const participant = participants.find((person) => person.auth_user_id === user?.id) ?? null;
+  const participant = participantsQuery.data?.find((person) => person.auth_user_id === user?.id) ?? null;
 
   const drawsQuery = useQuery({
     queryKey: ["inappi-draws", user?.id],
-    enabled: roleReady,
+    enabled: Boolean(user),
     queryFn: async () => {
       const { data, error } = await supabase.from("inappi_draws").select("*").order("created_at", { ascending: false });
       if (error) throw error;
       return data;
     },
   });
-  const draws = useMemo(() => drawsQuery.data ?? [], [drawsQuery.data]);
 
   const cardsQuery = useQuery({
-    queryKey: ["inappi-cards", user?.id, isAdmin],
-    enabled: roleReady,
+    queryKey: ["inappi-cards", user?.id],
+    enabled: Boolean(user),
     queryFn: async () => {
       const { data, error } = await supabase.from("cards").select("*").order("created_at");
       if (error) throw error;
       return data;
     },
   });
-  const cards = useMemo(() => cardsQuery.data ?? [], [cardsQuery.data]);
 
   const participationsQuery = useQuery({
-    queryKey: ["inappi-participations", user?.id, isAdmin],
-    enabled: roleReady,
+    queryKey: ["inappi-participations", user?.id],
+    enabled: Boolean(user),
     queryFn: async () => {
       const { data, error } = await supabase.from("inappi_participations").select("*").order("created_at");
       if (error) throw error;
       return data;
     },
   });
-  const participations = useMemo(() => participationsQuery.data ?? [], [participationsQuery.data]);
+
+  const viewingAdminData = page === "draw" && isAdmin;
+  const participants = useMemo(
+    () => viewingAdminData ? (adminDataQuery.data?.participants ?? []) : (participant ? [participant] : []),
+    [adminDataQuery.data, participant, viewingAdminData],
+  );
+  const draws = useMemo(
+    () => viewingAdminData ? (adminDataQuery.data?.draws ?? []) : (drawsQuery.data ?? []),
+    [adminDataQuery.data, drawsQuery.data, viewingAdminData],
+  );
+  const cards = useMemo(
+    () => viewingAdminData ? (adminDataQuery.data?.cards ?? []) : (cardsQuery.data ?? []),
+    [adminDataQuery.data, cardsQuery.data, viewingAdminData],
+  );
+  const participations = useMemo(
+    () => viewingAdminData ? (adminDataQuery.data?.participations ?? []) : (participationsQuery.data ?? []),
+    [adminDataQuery.data, participationsQuery.data, viewingAdminData],
+  );
 
   const statesQuery = useQuery({
     queryKey: ["inappi-game-states"],
@@ -217,46 +253,46 @@ function BingoApp() {
     : [];
 
   useEffect(() => {
-    if (!user) return;
+    if (!user && !isAdmin) return;
     const channel = supabase
       .channel(`inappi-draw-list-${Math.random().toString(36).slice(2)}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "inappi_draws" }, () => {
         queryClient.invalidateQueries({ queryKey: ["inappi-draws"] });
+        queryClient.invalidateQueries({ queryKey: ["inappi-admin-data"] });
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "inappi_draws" }, () => {
         queryClient.invalidateQueries({ queryKey: ["inappi-draws"] });
+        queryClient.invalidateQueries({ queryKey: ["inappi-admin-data"] });
       })
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [queryClient, user]);
+  }, [isAdmin, queryClient, user]);
 
   useEffect(() => {
-    if (!user || !selectedDrawId) return;
+    if ((!user && !isAdmin) || !selectedDrawId) return;
+    setLiveConnected(false);
     const channel = supabase
-      .channel(`inappi-live-draw-${selectedDrawId}-${Math.random().toString(36).slice(2)}`)
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "game_state", filter: `draw_id=eq.${selectedDrawId}` },
-        () => {
+      .channel(`inappi-draw-${selectedDrawId}`)
+      .on("broadcast", { event: "game_changed" }, () => {
+        queryClient.invalidateQueries({ queryKey: ["inappi-game-states"] });
+        queryClient.invalidateQueries({ queryKey: ["inappi-cards"] });
+        queryClient.invalidateQueries({ queryKey: ["inappi-admin-data"] });
+      })
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") {
+          setLiveConnected(true);
           queryClient.invalidateQueries({ queryKey: ["inappi-game-states"] });
-          queryClient.invalidateQueries({ queryKey: ["inappi-cards"] });
-        },
-      )
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "cards", filter: `draw_id=eq.${selectedDrawId}` },
-        () => {
-          queryClient.invalidateQueries({ queryKey: ["inappi-cards"] });
-          queryClient.invalidateQueries({ queryKey: ["inappi-participations"] });
-        },
-      )
-      .subscribe();
+          queryClient.invalidateQueries({ queryKey: ["inappi-admin-data"] });
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          setLiveConnected(false);
+        }
+      });
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [queryClient, selectedDrawId, user]);
+  }, [isAdmin, queryClient, selectedDrawId, user]);
 
   const emailMutation = useMutation({
     mutationFn: async (targetEmail: string) => {
@@ -309,24 +345,37 @@ function BingoApp() {
     onError: (error) => setNotice(errorMessage(error)),
   });
 
-  const saveDrawMutation = useMutation({
-    mutationFn: async (input: SaveDrawInput) => {
-      const { data, error } = await supabase.rpc("inappi_save_draw", {
-        ...(input.id ? { p_draw_id: input.id } : {}),
-        p_title: input.title,
-        p_prize_title: input.prizeTitle,
-        p_winning_rule: input.rule,
-        p_status: input.status,
-        p_allow_multiple_winners: input.multipleWinners,
-        p_winner_limit: input.winnerLimit,
-      });
-      if (error) throw error;
-      return data;
+  const unlockAdminMutation = useMutation({
+    mutationFn: (password: string) => unlockAdminAccess({ data: { password } }),
+    onSuccess: (result) => {
+      if (!result.ok) {
+        setNotice("Senha incorreta. Confira a senha e tente novamente.");
+        return;
+      }
+      setAdminPassword("");
+      setNotice("Painel do administrador liberado.");
+      queryClient.setQueryData(["inappi-admin-access"], { unlocked: true });
+      queryClient.invalidateQueries({ queryKey: ["inappi-admin-data"] });
     },
+    onError: (error) => setNotice(errorMessage(error)),
+  });
+
+  const lockAdminMutation = useMutation({
+    mutationFn: () => lockAdminAccess(),
+    onSuccess: () => {
+      queryClient.removeQueries({ queryKey: ["inappi-admin-data"] });
+      queryClient.setQueryData(["inappi-admin-access"], { unlocked: false });
+      setNotice("Painel do administrador bloqueado.");
+    },
+    onError: (error) => setNotice(errorMessage(error)),
+  });
+
+  const saveDrawMutation = useMutation({
+    mutationFn: (input: SaveDrawInput) => saveDraw({ data: input }),
     onSuccess: (drawId) => {
       setPreferredDrawId(drawId);
       setEditingDrawId(null);
-      queryClient.invalidateQueries({ queryKey: ["inappi-draws"] });
+      queryClient.invalidateQueries({ queryKey: ["inappi-admin-data"] });
       queryClient.invalidateQueries({ queryKey: ["inappi-game-states"] });
       setNotice("Sorteio salvo com sucesso.");
     },
@@ -334,11 +383,7 @@ function BingoApp() {
   });
 
   const drawNumberMutation = useMutation({
-    mutationFn: async (drawId: string) => {
-      const { data, error } = await supabase.rpc("inappi_draw_number", { p_draw_id: drawId });
-      if (error) throw error;
-      return data;
-    },
+    mutationFn: (drawId: string) => drawNumber({ data: { drawId } }),
     onSuccess: (number) => {
       if (selectedDraw) {
         const nextNumbers = [...drawnNumbers, number];
@@ -364,10 +409,7 @@ function BingoApp() {
   });
 
   const undoMutation = useMutation({
-    mutationFn: async (drawId: string) => {
-      const { error } = await supabase.rpc("inappi_undo_number", { p_draw_id: drawId });
-      if (error) throw error;
-    },
+    mutationFn: (drawId: string) => undoNumber({ data: { drawId } }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["inappi-game-states"] });
       setNotice("Último número retirado do histórico.");
@@ -376,13 +418,11 @@ function BingoApp() {
   });
 
   const resetMutation = useMutation({
-    mutationFn: async (drawId: string) => {
-      const { error } = await supabase.rpc("inappi_reset_draw", { p_draw_id: drawId });
-      if (error) throw error;
-    },
+    mutationFn: (drawId: string) => resetDraw({ data: { drawId } }),
     onSuccess: (_, drawId) => {
       queryClient.invalidateQueries({ queryKey: ["inappi-game-states"] });
       queryClient.invalidateQueries({ queryKey: ["inappi-cards"] });
+      queryClient.invalidateQueries({ queryKey: ["inappi-admin-data"] });
       setManualMarks((current) => ({ ...current, [drawId]: [] }));
       setClaimedWinnerIds([]);
       setCelebration([]);
@@ -401,6 +441,13 @@ function BingoApp() {
     },
     onError: (error) => setNotice(errorMessage(error)),
   });
+
+  function submitAdminPassword(event: FormEvent) {
+    event.preventDefault();
+    if (!adminPassword) return;
+    setNotice("");
+    unlockAdminMutation.mutate(adminPassword);
+  }
 
   function submitEmail(event: FormEvent) {
     event.preventDefault();
@@ -503,7 +550,7 @@ function BingoApp() {
         </a>
         <div className="live-pill">
           <span className="live-dot" /> RODADA {String(selectedState?.round ?? 1).padStart(2, "0")}
-          <span className="live-divider" /><Wifi size={14} /> AO VIVO
+          <span className="live-divider" /><Wifi size={14} /> {selectedDrawId ? (liveConnected ? "AO VIVO" : "CONECTANDO") : "AGUARDANDO"}
         </div>
       </header>
 
@@ -701,26 +748,39 @@ function BingoApp() {
             </div>
           </aside>
         </section>
-      ) : !user ? (
-        <section className="draw-layout">
-          <div className="panel draw-main admin-access-panel">
-            <div className="draw-title"><div><div className="eyebrow dark-eyebrow">ACESSO RESTRITO</div><h2>Área do apresentador</h2><p>Somente administradores autenticados podem gerenciar e conduzir os sorteios.</p></div><span className="panel-icon"><LockKeyhole size={21} /></span></div>
-            <div className="admin-access-form"><div className="inappi-admin-note">Entre primeiro pela aba “Minha cartela” usando o e-mail autorizado como administrador.</div><button className="primary-btn full-btn" onClick={() => setPage("card")}>Ir para o acesso por e-mail <Mail size={17} /></button></div>
-          </div>
-        </section>
-      ) : roleQuery.isPending ? (
-        <section className="draw-layout"><div className="panel draw-main admin-access-panel"><div className="empty-card compact-empty"><h3>Verificando permissões</h3><p>Aguarde um instante.</p></div></div></section>
+      ) : adminAccessQuery.isPending ? (
+        <section className="draw-layout"><div className="panel draw-main admin-access-panel"><div className="empty-card compact-empty"><h3>Verificando acesso</h3><p>Aguarde um instante.</p></div></div></section>
       ) : !isAdmin ? (
         <section className="draw-layout">
           <div className="panel draw-main admin-access-panel">
-            <div className="draw-title"><div><div className="eyebrow dark-eyebrow">ACESSO RESTRITO</div><h2>Área do apresentador</h2><p>Esta conta não possui permissão de administrador.</p></div><span className="panel-icon"><LockKeyhole size={21} /></span></div>
-            <div className="admin-access-form"><div className="inappi-admin-note">O gerenciamento fica disponível somente para contas autorizadas pela administração do INAPPI.</div><button className="secondary-btn" onClick={() => setPage("card")}>Voltar para minha cartela</button></div>
+            <div className="draw-title"><div><div className="eyebrow dark-eyebrow">ACESSO RESTRITO</div><h2>Área do apresentador</h2><p>Use somente a senha do administrador para gerenciar e conduzir os sorteios.</p></div><span className="panel-icon"><LockKeyhole size={21} /></span></div>
+            <form className="admin-access-form inappi-register-form" onSubmit={submitAdminPassword}>
+              <div className="inappi-admin-note">Este acesso é exclusivo da administração e não solicita e-mail.</div>
+              <label>Senha do administrador
+                <input
+                  type="password"
+                  value={adminPassword}
+                  onChange={(event) => setAdminPassword(event.target.value)}
+                  placeholder="Digite a senha"
+                  autoComplete="current-password"
+                  required
+                />
+              </label>
+              <button className="primary-btn full-btn" type="submit" disabled={unlockAdminMutation.isPending}>
+                {unlockAdminMutation.isPending ? "Verificando senha..." : "Entrar no painel"} <LockKeyhole size={17} />
+              </button>
+              {notice && <p className="notice" role="status">{notice}</p>}
+            </form>
           </div>
         </section>
+      ) : adminDataQuery.isPending ? (
+        <section className="draw-layout"><div className="panel draw-main admin-access-panel"><div className="empty-card compact-empty"><h3>Carregando o painel</h3><p>Buscando os sorteios e cadastros.</p></div></div></section>
+      ) : adminDataQuery.isError ? (
+        <section className="draw-layout"><div className="panel draw-main admin-access-panel"><div className="empty-card compact-empty"><h3>Não foi possível carregar o painel</h3><p>Verifique sua conexão e tente novamente.</p><button className="secondary-btn" onClick={() => adminDataQuery.refetch()}>Tentar novamente</button></div></div></section>
       ) : (
         <section className="draw-layout inappi-presenter-layout">
           <div className="panel draw-main">
-            <div className="draw-title"><div><div className="eyebrow dark-eyebrow">CONTROLE DO SORTEIO</div><h2>{selectedDraw?.title ?? "Nenhum sorteio cadastrado"}</h2><p>Configure o prêmio e controle o sorteio em tempo real.</p></div><div className="round-tag">RODADA {selectedState?.round ?? 1}</div></div>
+            <div className="draw-title"><div><div className="eyebrow dark-eyebrow">CONTROLE DO SORTEIO</div><h2>{selectedDraw?.title ?? "Nenhum sorteio cadastrado"}</h2><p>Configure o prêmio e controle o sorteio em tempo real.</p></div><div><div className="round-tag">RODADA {selectedState?.round ?? 1}</div><button className="text-btn" type="button" onClick={() => lockAdminMutation.mutate()} disabled={lockAdminMutation.isPending}>{lockAdminMutation.isPending ? "Saindo..." : "Sair do painel"}</button></div></div>
             {draws.length > 0 && (
               <label className="inappi-draw-picker">Sorteio no painel
                 <select value={selectedDrawId} onChange={(event) => setPreferredDrawId(event.target.value)}>
@@ -770,7 +830,7 @@ function BingoApp() {
               <div className="inappi-room-heading"><Users size={16} /><b>CADASTROS DE PARTICIPANTES</b><span>{participants.length}</span></div>
               {participants.length ? participants.map((person) => <article key={person.id}><strong>{person.full_name}</strong><small>Telefone: {person.phone}</small><small>{person.address}</small><em>{person.is_minor ? "Menor de idade • autorização do responsável registrada" : "Cadastro com consentimento registrado"}</em></article>) : <p>Nenhum cadastro realizado ainda.</p>}
             </div>
-            <div className="inappi-admin-summary"><div><Users size={15} /><span>{participants.length} cadastros</span></div><div><Ticket size={15} /><span>{drawCards.length} cartelas neste sorteio</span></div><div><ShieldCheck size={15} /><span>Administração autenticada</span></div></div>
+            <div className="inappi-admin-summary"><div><Users size={15} /><span>{participants.length} cadastros</span></div><div><Ticket size={15} /><span>{drawCards.length} cartelas neste sorteio</span></div><div><ShieldCheck size={15} /><span>Acesso protegido por senha</span></div></div>
           </aside>
         </section>
       )}

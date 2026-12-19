@@ -5,5 +5,7 @@
 - [x] Integrar o cadastro único e a participação em múltiplos sorteios à interface atual.
 - [x] Manter o painel compartilhado, o histórico e o visual preto e dourado.
 - [x] Verificar as regras e o funcionamento público da tela.
-- [ ] Liberar o primeiro administrador assim que o e-mail for informado e a conta existir.
-- [ ] Testar o fluxo autenticado completo após a primeira conta ser acessada.
+- [x] Substituir o acesso do administrador por senha compartilhada, sem e-mail.
+- [x] Proteger as leituras e ações administrativas com sessão validada no servidor.
+- [x] Testar a entrada por senha, a persistência e a sincronização entre computador e celular.
+- [ ] Testar o fluxo completo do participante quando houver acesso a um e-mail de teste.
