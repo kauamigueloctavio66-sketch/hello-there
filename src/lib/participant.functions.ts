@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { registrationSchema, validCpf } from "./inappi";
-import { participantSession, requireParticipant, cpfHash, recoveryHash, protectCpf, newRecoveryCode, matchesRecovery } from "./participant.server";
+import { participantSession, requireParticipant, cpfHash, recoveryHash, protectCpf, newRecoveryCode } from "./participant.server";
 export const getParticipantData = createServerFn({ method: "GET" }).handler(async () => {
   const session = await participantSession();
   if (!session.data.participantId) return null;
@@ -25,13 +25,13 @@ export const registerParticipant = createServerFn({ method: "POST" }).inputValid
   const { data: id, error } = await supabaseAdmin.rpc("inappi_register_cpf", { p_profile: profile, p_cpf_hash: cpfHash(cpf), p_cpf_encrypted: protectCpf(cpf), p_cpf_last4: cpf.slice(-4), p_recovery_hash: recoveryHash(code) });
   if (error) throw new Error(error.code === "23505" ? "Não foi possível cadastrar este CPF. Se já possui cadastro, recupere seu acesso ou procure a administração." : "Não foi possível salvar o cadastro.");
   await session.update({ participantId: id });
-  return { recoveryCode: code };
+  return { ok: true };
 });
 export const recoverParticipant = createServerFn({ method: "POST" }).inputValidator(z.object({ cpf: z.string().max(18).refine(validCpf), code: z.string().trim().regex(/^[a-f0-9]{32}$/) })).handler(async ({ data }) => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data: credential, error } = await supabaseAdmin.from("inappi_participant_credentials").select("participant_id,recovery_hash").eq("cpf_hash", cpfHash(data.cpf)).maybeSingle();
-  if (error || !credential || !matchesRecovery(data.code, credential.recovery_hash)) throw new Error("CPF ou código de recuperação incorreto.");
-  const session = await participantSession(); await session.update({ participantId: credential.participant_id });
+  const { data: id, error } = await supabaseAdmin.rpc("inappi_redeem_access", { p_cpf_hash: cpfHash(data.cpf), p_access_hash: recoveryHash(data.code), p_replacement_hash: recoveryHash(newRecoveryCode()) });
+  if (error) throw new Error("CPF ou autorização incorreto, ou autorização já utilizada. Procure a administração.");
+  const session = await participantSession(); await session.update({ participantId: id });
   return { ok: true };
 });
 export const joinParticipantDraw = createServerFn({ method: "POST" }).inputValidator(z.object({ drawId: z.string().uuid() })).handler(async ({ data }) => {

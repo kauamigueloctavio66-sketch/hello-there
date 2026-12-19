@@ -32,3 +32,7 @@ export function readPrizes(value: unknown, fallback: string = "Prêmio a definir
   return result.success ? result.data : { horizontal: { title: fallback, multiple: false, limit: 1 }, vertical: { title: fallback, multiple: false, limit: 1 }, full: { title: fallback, multiple: false, limit: 1 } };
 }
 export function categoryLimit(prizes: Prizes, category: WinningRule) { return prizes[category].multiple ? prizes[category].limit : 1; }
+export function canConfirmAward(awards: { draw_id: string; round: number; category: string; card_id: string }[], drawId: string, round: number, category: WinningRule, cardId: string, limit: number) {
+  const sameCategory = awards.filter(award => award.draw_id === drawId && award.round === round && award.category === category);
+  return sameCategory.length < limit && !sameCategory.some(award => award.card_id === cardId);
+}

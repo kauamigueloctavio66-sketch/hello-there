@@ -363,6 +363,14 @@ export type Database = {
         Args: { p_draw_id: string; p_participant_id: string }
         Returns: string
       }
+      inappi_redeem_access: {
+        Args: {
+          p_access_hash: string
+          p_cpf_hash: string
+          p_replacement_hash: string
+        }
+        Returns: string
+      }
       inappi_register_cpf: {
         Args: {
           p_cpf_encrypted: string

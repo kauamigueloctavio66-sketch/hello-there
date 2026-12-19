@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validCpf, registrationSchema, categoryLimit, readPrizes } from "@/lib/inappi";
+import { canConfirmAward, validCpf, registrationSchema, categoryLimit, readPrizes } from "@/lib/inappi";
 import { hasWon } from "@/lib/bingo";
 
 describe("cadastro e categorias INAPPI", () => {
@@ -27,5 +27,23 @@ describe("cadastro e categorias INAPPI", () => {
   it("uma cartela pode vencer as três categorias sem bloqueio global", () => {
     const card = Array.from({ length: 25 }, (_, i) => i === 12 ? 0 : i + 1);
     for (const category of ["horizontal", "vertical", "full"] as const) expect(hasWon(card, category, card.filter(n => n !== 0))).toBe(true);
+  });
+});
+
+describe("confirmação de premiações", () => {
+  const horizontal = { draw_id: "sorteio", round: 1, category: "horizontal", card_id: "cartela1" };
+  it("impede premiar duas vezes a mesma cartela na categoria", () => {
+    expect(canConfirmAward([horizontal], "sorteio", 1, "horizontal", "cartela1", 2)).toBe(false);
+  });
+  it("respeita o limite da categoria", () => {
+    expect(canConfirmAward([horizontal], "sorteio", 1, "horizontal", "cartela2", 1)).toBe(false);
+    expect(canConfirmAward([horizontal], "sorteio", 1, "horizontal", "cartela2", 2)).toBe(true);
+  });
+  it("permite à mesma pessoa ganhar categorias diferentes", () => {
+    expect(canConfirmAward([horizontal], "sorteio", 1, "vertical", "cartela1", 1)).toBe(true);
+    expect(canConfirmAward([horizontal], "sorteio", 1, "full", "cartela1", 1)).toBe(true);
+  });
+  it("prêmios históricos não consomem o limite da nova rodada", () => {
+    expect(canConfirmAward([horizontal], "sorteio", 2, "horizontal", "cartela1", 1)).toBe(true);
   });
 });

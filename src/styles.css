@@ -454,3 +454,11 @@ footer {text-align:center;padding:18px 0 0;color:#a3ada3;font-size:8px;letter-sp
 .inappi-bingo .inappi-draw-admin-actions button:hover:not(:disabled){border-color:#e3bf6a;background:#e3bf6a18}
 .inappi-bingo .inappi-draw-admin-list>p{margin:0;color:#b9ac8f;font-size:10px}
 @media(max-width:520px){.inappi-bingo .inappi-registration-card{max-width:100%}.inappi-bingo .inappi-draw-admin-actions button{flex:1}}
+
+.inappi-bingo .inappi-category-fields{display:grid;gap:12px;min-width:0;margin:2px 0;padding:12px;border:1px solid #4b402b;border-radius:9px}
+.inappi-bingo .inappi-category-fields legend{padding:0 6px;color:#d7c9a8;font-size:10px;font-weight:900}
+.inappi-bingo .inappi-category-fields label:has(input[type=checkbox]){display:flex;align-items:center;letter-spacing:0}
+.inappi-bingo .inappi-category-fields input[type=checkbox]{width:16px;height:16px;flex:0 0 16px;accent-color:#d8b65e}
+.inappi-bingo .inappi-admin-participants>label{display:grid;gap:7px;color:#d7c9a8;font-size:10px;font-weight:700}
+.inappi-bingo .inappi-admin-participants>label input{width:100%;min-width:0;box-sizing:border-box;padding:12px;border:1px solid #4b402b;border-radius:9px;background:#100e0a;color:#f5ecd8;font-size:12px}
+.inappi-bingo .inappi-winners-list>div:has(button){flex-wrap:wrap;gap:10px}

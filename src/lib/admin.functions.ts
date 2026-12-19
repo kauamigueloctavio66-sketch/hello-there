@@ -85,3 +85,15 @@ export const confirmAdminAward = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return id;
   });
+
+export const authorizeParticipantAccess = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ participantId: z.string().uuid() }))
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    const { newRecoveryCode, recoveryHash } = await import("./participant.server");
+    const code = newRecoveryCode();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: credential, error } = await supabaseAdmin.from("inappi_participant_credentials").update({ recovery_hash: recoveryHash(code) }).eq("participant_id", data.participantId).select("participant_id").single();
+    if (error || !credential) throw new Error("Este cadastro ainda não possui CPF vinculado. Procure a equipe responsável pela atualização do cadastro.");
+    return { code };
+  });

@@ -71,6 +71,13 @@
       "when": 1797714573854,
       "tag": "0009_inappi_draw_list_and_search",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797720153678,
+      "tag": "0010_inappi_admin_assisted_recovery",
+      "breakpoints": true
     }
   ]
 }
