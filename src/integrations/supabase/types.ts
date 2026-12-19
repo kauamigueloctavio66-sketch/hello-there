@@ -90,9 +90,68 @@ export type Database = {
           },
         ]
       }
+      inappi_awards: {
+        Row: {
+          card_id: string
+          card_numbers: number[]
+          category: string
+          created_at: string
+          draw_id: string
+          drawn_numbers: number[]
+          id: string
+          participant_id: string
+          participant_name: string
+          prize_title: string
+          round: number
+        }
+        ComputedFields: never
+        Insert: {
+          card_id: string
+          card_numbers: number[]
+          category: string
+          created_at?: string
+          draw_id: string
+          drawn_numbers: number[]
+          id?: string
+          participant_id: string
+          participant_name: string
+          prize_title: string
+          round: number
+        }
+        Update: {
+          card_id?: string
+          card_numbers?: number[]
+          category?: string
+          created_at?: string
+          draw_id?: string
+          drawn_numbers?: number[]
+          id?: string
+          participant_id?: string
+          participant_name?: string
+          prize_title?: string
+          round?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inappi_awards_draw_id_fkey"
+            columns: ["draw_id"]
+            isOneToOne: false
+            referencedRelation: "inappi_draws"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "inappi_awards_participant_id_fkey"
+            columns: ["participant_id"]
+            isOneToOne: false
+            referencedRelation: "inappi_participants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       inappi_draws: {
         Row: {
           allow_multiple_winners: boolean
+          category_prizes: Json | null
           created_at: string
           id: string
           prize_title: string
@@ -105,6 +164,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           allow_multiple_winners?: boolean
+          category_prizes?: Json | null
           created_at?: string
           id?: string
           prize_title: string
@@ -116,6 +176,7 @@ export type Database = {
         }
         Update: {
           allow_multiple_winners?: boolean
+          category_prizes?: Json | null
           created_at?: string
           id?: string
           prize_title?: string
@@ -126,6 +187,42 @@ export type Database = {
           winning_rule?: string
         }
         Relationships: []
+      }
+      inappi_participant_credentials: {
+        Row: {
+          cpf_encrypted: string
+          cpf_hash: string
+          cpf_last4: string
+          created_at: string
+          participant_id: string
+          recovery_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          cpf_encrypted: string
+          cpf_hash: string
+          cpf_last4: string
+          created_at?: string
+          participant_id: string
+          recovery_hash: string
+        }
+        Update: {
+          cpf_encrypted?: string
+          cpf_hash?: string
+          cpf_last4?: string
+          created_at?: string
+          participant_id?: string
+          recovery_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inappi_participant_credentials_participant_id_fkey"
+            columns: ["participant_id"]
+            isOneToOne: true
+            referencedRelation: "inappi_participants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       inappi_participants: {
         Row: {
@@ -247,8 +344,35 @@ export type Database = {
         }
         Returns: boolean
       }
+      inappi_card_wins: {
+        Args: { p_called: number[]; p_card: number[]; p_category: string }
+        Returns: boolean
+      }
+      inappi_confirm_award: {
+        Args: {
+          p_card_id: string
+          p_category: string
+          p_draw_id: string
+          p_round: number
+        }
+        Returns: string
+      }
       inappi_draw_number: { Args: { p_draw_id: string }; Returns: number }
       inappi_join_draw: { Args: { p_draw_id: string }; Returns: string }
+      inappi_join_registered_draw: {
+        Args: { p_draw_id: string; p_participant_id: string }
+        Returns: string
+      }
+      inappi_register_cpf: {
+        Args: {
+          p_cpf_encrypted: string
+          p_cpf_hash: string
+          p_cpf_last4: string
+          p_profile: Json
+          p_recovery_hash: string
+        }
+        Returns: string
+      }
       inappi_register_participant: {
         Args: {
           p_address: string
@@ -263,6 +387,15 @@ export type Database = {
         Returns: string
       }
       inappi_reset_draw: { Args: { p_draw_id: string }; Returns: undefined }
+      inappi_save_category_draw: {
+        Args: {
+          p_draw_id: string
+          p_prizes: Json
+          p_status: string
+          p_title: string
+        }
+        Returns: string
+      }
       inappi_save_draw: {
         Args: {
           p_allow_multiple_winners?: boolean
@@ -274,6 +407,30 @@ export type Database = {
           p_winning_rule?: string
         }
         Returns: string
+      }
+      inappi_search_participants: {
+        Args: { p_cpf_hash: string; p_digits: string; p_term: string }
+        Returns: {
+          address: string
+          auth_user_id: string
+          created_at: string
+          full_name: string
+          guardian_consent_at: string | null
+          guardian_name: string | null
+          guardian_phone: string | null
+          id: string
+          is_minor: boolean
+          phone: string
+          privacy_consent_at: string
+          privacy_policy_version: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "inappi_participants"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       inappi_undo_number: { Args: { p_draw_id: string }; Returns: undefined }
     }

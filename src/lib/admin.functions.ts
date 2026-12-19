@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { prizesSchema } from "./inappi";
 
 import {
   isAdminUnlocked,
@@ -13,11 +14,8 @@ const drawIdSchema = z.object({ drawId: z.string().uuid() });
 const saveDrawSchema = z.object({
   id: z.string().uuid().optional(),
   title: z.string().trim().min(2).max(120),
-  prizeTitle: z.string().trim().min(2).max(160),
-  rule: z.enum(["horizontal", "vertical", "full"]),
   status: z.enum(["active", "inactive"]),
-  multipleWinners: z.boolean(),
-  winnerLimit: z.number().int().min(1).max(100),
+  prizes: prizesSchema,
 });
 
 export const getAdminAccess = createServerFn({ method: "GET" }).handler(async () => ({
@@ -33,21 +31,18 @@ export const lockAdmin = createServerFn({ method: "POST" }).handler(async () => 
   return { ok: true as const };
 });
 
-export const getAdminData = createServerFn({ method: "GET" }).handler(async () => loadAdminData());
+export const getAdminData = createServerFn({ method: "GET" })
+  .inputValidator(z.object({ search: z.string().trim().max(120), page: z.number().int().min(0).max(100000) }))
+  .handler(async ({ data }) => loadAdminData(data.search, data.page));
 
 export const saveAdminDraw = createServerFn({ method: "POST" })
   .inputValidator(saveDrawSchema)
   .handler(async ({ data }) => {
     await requireAdmin();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: drawId, error } = await supabaseAdmin.rpc("inappi_save_draw", {
-      ...(data.id ? { p_draw_id: data.id } : {}),
-      p_title: data.title,
-      p_prize_title: data.prizeTitle,
-      p_winning_rule: data.rule,
-      p_status: data.status,
-      p_allow_multiple_winners: data.multipleWinners,
-      p_winner_limit: data.winnerLimit,
+    const { data: drawId, error } = await supabaseAdmin.rpc("inappi_save_category_draw", {
+      p_draw_id: data.id ?? "00000000-0000-0000-0000-000000000000",
+      p_title: data.title, p_status: data.status, p_prizes: data.prizes,
     });
     if (error) throw error;
     return drawId;
@@ -79,4 +74,14 @@ export const resetAdminDraw = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.rpc("inappi_reset_draw", { p_draw_id: data.drawId });
     if (error) throw error;
+  });
+
+export const confirmAdminAward = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ drawId: z.string().uuid(), cardId: z.string().uuid(), category: z.enum(["horizontal", "vertical", "full"]), round: z.number().int().min(1) }))
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: id, error } = await supabaseAdmin.rpc("inappi_confirm_award", { p_draw_id: data.drawId, p_card_id: data.cardId, p_category: data.category, p_round: data.round });
+    if (error) throw new Error(error.message);
+    return id;
   });

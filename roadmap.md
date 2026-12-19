@@ -8,4 +8,7 @@
 - [x] Substituir o acesso do administrador por senha compartilhada, sem e-mail.
 - [x] Proteger as leituras e ações administrativas com sessão validada no servidor.
 - [x] Testar a entrada por senha, a persistência e a sincronização entre computador e celular.
-- [ ] Testar o fluxo completo do participante quando houver acesso a um e-mail de teste.
+- [ ] Substituir o cadastro por nome, CPF, telefone e endereço sem e-mail, com sessão privada.
+- [ ] Criar três categorias independentes e confirmação transacional de premiações.
+- [ ] Integrar pesquisa administrativa e histórico preservado após reinício.
+- [ ] Testar cadastro, segurança, premiação, reinício e tempo real.
