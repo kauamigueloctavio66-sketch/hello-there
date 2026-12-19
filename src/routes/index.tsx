@@ -30,6 +30,12 @@ function hasWon(card: Card, draw: Draw) {
   return lines.some(line => line.every(n => n === 0 || called.has(n)));
 }
 function numberLabel(n:number) { return `${columns[Math.floor((n-1)/15)]?.letter}-${String(n).padStart(2,"0")}`; }
+function isValidCpf(value:string) {
+  const cpf=value.replace(/\\D/g,"");
+  if(cpf.length!==11||/^(\\d)\\1{10}$/.test(cpf))return false;
+  const digit=(length:number)=>{let sum=0;for(let i=0;i<length;i++)sum+=Number(cpf[i])*(length+1-i);const rest=(sum*10)%11;return rest===10?0:rest;};
+  return digit(9)===Number(cpf[9])&&digit(10)===Number(cpf[10]);
+}
 
 export const Route = createFileRoute("/")({ component: BingoApp });
 
@@ -65,7 +71,7 @@ function BingoApp() {
   function register(e:FormEvent) {
     e.preventDefault();
     const cleanCpf = cpf.replace(/\D/g,"");
-    if (cleanCpf.length!==11 || !birthDate || !name.trim() || !address.trim()) { setNotice("Preencha todos os campos e informe um CPF válido."); return; }
+    if (!isValidCpf(cleanCpf) || !birthDate || birthDate>new Date().toISOString().slice(0,10) || !name.trim() || !address.trim()) { setNotice("Preencha todos os campos, informe um CPF válido e confira a data de nascimento."); return; }
     const existing = participants.find(p=>p.cpf===cleanCpf);
     if (existing) {
       if (existing.birthDate!==birthDate) { setNotice("Os dados não conferem. Confira o CPF e a data de nascimento."); return; }
