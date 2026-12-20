@@ -26,6 +26,7 @@ import {
   authorizeParticipantAccess,
   confirmAdminAward,
   drawAdminNumber,
+  publishAdminNumber,
   getAdminAccess,
   getAdminData,
   lockAdmin,
@@ -38,7 +39,7 @@ import { getParticipantData, registerParticipant, recoverParticipant, joinPartic
 import { canConfirmAward, categories, categoryNames, categoryLimit, defaultPrizes, readPrizes, registrationSchema, type Prizes } from "@/lib/inappi";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables } from "@/integrations/supabase/types";
-import { BINGO_COLUMNS, hasWon, numberLabel, type WinningRule } from "@/lib/bingo";
+import { BINGO_COLUMNS, bingoCall, hasWon, numberLabel, type WinningRule } from "@/lib/bingo";
 
 type Participant = Tables<"inappi_participants">;
 type Draw = Tables<"inappi_draws">;
@@ -144,6 +145,7 @@ function BingoApp() {
   const lockAdminAccess = useServerFn(lockAdmin);
   const saveDraw = useServerFn(saveAdminDraw);
   const drawNumber = useServerFn(drawAdminNumber);
+  const publishNumber = useServerFn(publishAdminNumber);
   const undoNumber = useServerFn(undoAdminNumber);
   const resetDraw = useServerFn(resetAdminDraw);
 
@@ -196,6 +198,7 @@ function BingoApp() {
   const drawnNumbers = useMemo(() => selectedState?.numbers ?? [], [selectedState]);
   const drawnSet = useMemo(() => new Set(drawnNumbers), [drawnNumbers]);
   const lastNumber = drawnNumbers.at(-1) ?? null;
+  const pendingNumber = selectedState?.pending_number ?? null;
   const drawCards = useMemo(() => cards.filter((card) => card.draw_id === selectedDrawId), [cards, selectedDrawId]);
   const myCards = useMemo(
     () => cards.filter((card) => card.participant_id === participant?.id),
@@ -208,8 +211,15 @@ function BingoApp() {
     ? activeCard.numbers.filter((number) => number === 0 || drawnSet.has(number) || markedSet.has(number)).length
     : 0;
   const selectedPrizes = readPrizes(selectedDraw?.category_prizes, selectedDraw?.prize_title);
-  const awards = adminDataQuery.data?.awards ?? [];
+  const awards = viewingAdminData ? (adminDataQuery.data?.awards ?? []) : (participantDataQuery.data?.awards ?? []);
   const currentAwards = awards.filter(award => award.draw_id === selectedDrawId && award.round === selectedState?.round);
+  const myCurrentAwards = awards.filter(award => award.draw_id === selectedDrawId && award.round === selectedState?.round && award.participant_id === participant?.id);
+  const pendingAwardCandidates = categories.flatMap(category =>
+    drawCards
+      .filter(card => hasWon(card.numbers, category, drawnNumbers))
+      .filter(card => canConfirmAward(awards, selectedDrawId, selectedState?.round ?? 1, category, card.id, categoryLimit(selectedPrizes, category)))
+      .map(card => ({ card, category })),
+  );
   const myParticipations = participant
     ? participations.filter((item) => item.participant_id === participant.id)
     : [];
@@ -321,6 +331,17 @@ function BingoApp() {
     onSuccess: (number) => {
       queryClient.invalidateQueries({ queryKey: ["inappi-game-states"] });
       setNotice(`Número ${numberLabel(number)} sorteado!`);
+    },
+    onError: (error) => setNotice(errorMessage(error)),
+  });
+
+  const publishNumberMutation = useMutation({
+    mutationFn: (drawId: string) => publishNumber({ data: { drawId } }),
+    onSuccess: (number) => {
+      queryClient.invalidateQueries({ queryKey: ["inappi-game-states"] });
+      queryClient.invalidateQueries({ queryKey: ["inappi-participant-data"] });
+      queryClient.invalidateQueries({ queryKey: ["inappi-admin-data"] });
+      setNotice(`Número ${numberLabel(number)} enviado para todas as cartelas!`);
     },
     onError: (error) => setNotice(errorMessage(error)),
   });
@@ -538,7 +559,16 @@ function BingoApp() {
                       </select>
                     </label>
 
-                    {!activeCard ? (
+                    {myCurrentAwards.length > 0 ? (
+                      <div className="participant-win-notice" role="status">
+                        <div className="participant-win-icon"><Trophy size={34} /></div>
+                        <div className="eyebrow dark-eyebrow">VOCÊ FOI CONTEMPLADO!</div>
+                        <h3>Parabéns, {participant.full_name.split(" ")[0]}!</h3>
+                        <p>Você ganhou:</p>
+                        {myCurrentAwards.map(award => <div className="participant-win-prize" key={award.id}><strong>{categoryNames[asRule(award.category)]}</strong><span>{award.prize_title}</span></div>)}
+                        <p className="participant-mesario">Dirija-se ao mesário para receber seu prêmio. Sua participação nesta rodada foi encerrada.</p>
+                      </div>
+                    ) : !activeCard ? (
                       <div className="empty-card compact-empty">
                         <div className="empty-illustration"><Ticket size={32} /></div>
                         <h3>Sua cartela está esperando</h3>
@@ -640,10 +670,17 @@ function BingoApp() {
                 </select>
               </label>
             )}
-            <div className="draw-stage"><div className="stage-label">NÚMERO SORTEADO</div><div className="draw-ball" key={lastNumber ?? "none"}>{lastNumber ?? "?"}</div><div className="draw-code">{lastNumber ? numberLabel(lastNumber) : "PRONTO PARA COMEÇAR"}</div></div>
+            {pendingAwardCandidates.length > 0 && (
+              <div className="inappi-winners-alert" role="alert">
+                <Trophy size={22} />
+                <div><strong>ATENÇÃO: TEMOS GANHADOR!</strong><p>{pendingAwardCandidates.length} possível(is) contemplado(s). O sorteio está pausado. Confira e confirme a premiação na lista de ganhadores antes de continuar.</p></div>
+              </div>
+            )}
+            <div className="draw-stage"><div className="stage-label">{pendingNumber !== null ? "NÚMERO SORTEADO — AGUARDANDO ENVIO" : "ÚLTIMO NÚMERO ENVIADO"}</div><div className="draw-ball" key={pendingNumber ?? lastNumber ?? "none"}>{pendingNumber ?? lastNumber ?? "?"}</div><div className="draw-code">{(pendingNumber ?? lastNumber) ? <><strong>{numberLabel(pendingNumber ?? lastNumber!)}</strong><span className="presenter-call-phrase">{bingoCall(pendingNumber ?? lastNumber!)}</span></> : "PRONTO PARA COMEÇAR"}</div></div>
             <div className="draw-actions">
-              <button className="primary-btn draw-button" onClick={() => selectedDrawId && drawNumberMutation.mutate(selectedDrawId)} disabled={!selectedDraw || selectedDraw.status !== "active" || drawnNumbers.length >= 75 || drawNumberMutation.isPending}><Dices size={20} />{drawNumberMutation.isPending ? "Sorteando..." : drawnNumbers.length ? "Sortear próximo número" : "Iniciar sorteio"}</button>
-              <button className="secondary-btn" onClick={() => selectedDrawId && undoMutation.mutate(selectedDrawId)} disabled={!selectedDrawId || !drawnNumbers.length || undoMutation.isPending}><RefreshCw size={17} /> Desfazer</button>
+              <button className="primary-btn draw-button" onClick={() => selectedDrawId && drawNumberMutation.mutate(selectedDrawId)} disabled={!selectedDraw || selectedDraw.status !== "active" || drawnNumbers.length >= 75 || pendingNumber !== null || pendingAwardCandidates.length > 0 || drawNumberMutation.isPending}><Dices size={20} />{drawNumberMutation.isPending ? "Sorteando..." : "Sortear número"}</button>
+              <button className="primary-btn draw-button" onClick={() => selectedDrawId && publishNumberMutation.mutate(selectedDrawId)} disabled={!selectedDrawId || pendingNumber === null || publishNumberMutation.isPending}><CheckCircle2 size={18} />{publishNumberMutation.isPending ? "Enviando..." : "Enviar número"}</button>
+              <button className="secondary-btn" onClick={() => selectedDrawId && undoMutation.mutate(selectedDrawId)} disabled={!selectedDrawId || (pendingNumber === null && !drawnNumbers.length) || undoMutation.isPending}><RefreshCw size={17} /> Desfazer</button>
             </div>
             <div className="draw-stats"><div><strong>{drawnNumbers.length}</strong><span>SORTEADOS</span></div><div><strong>{75 - drawnNumbers.length}</strong><span>RESTANTES</span></div><div><strong>{drawCards.length}</strong><span>CARTELAS</span></div></div>
             {categories.map(category => {
@@ -655,7 +692,7 @@ function BingoApp() {
                 {possible.length ? possible.map(card => <div key={card.id}><Crown size={15} />{card.name}<button className="secondary-btn" disabled={awardMutation.isPending || !canConfirmAward(awards, selectedDrawId, selectedState?.round ?? 1, category, card.id, categoryLimit(selectedPrizes, category))} onClick={() => awardMutation.mutate({ cardId: card.id, category })}>{recorded.some(award => award.card_id === card.id) ? "Premiação registrada" : `Confirmar ${categoryNames[category]}`}</button></div>) : <p>Nenhuma cartela completou esta categoria ainda.</p>}
               </div>;
             })}
-            <div className="inappi-winners-list"><div className="prize-progress-heading"><History size={16} />HISTÓRICO DE PREMIAÇÕES</div>{awards.filter(award => award.draw_id === selectedDrawId).map(award => <p key={award.id}>{award.participant_name} — {categoryNames[asRule(award.category)]} — {award.prize_title} • Rodada {award.round} • {new Date(award.created_at).toLocaleString("pt-BR")}</p>)}{!awards.some(award => award.draw_id === selectedDrawId) && <p>Nenhuma premiação registrada.</p>}</div>
+            <div className="inappi-winners-list"><div className="prize-progress-heading"><History size={16} />HISTÓRICO DE PREMIAÇÕES</div>{awards.filter(award => award.draw_id === selectedDrawId).sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()).map(award => <p key={award.id}>{award.participant_name} — {categoryNames[asRule(award.category)]} — {award.prize_title} • Rodada {award.round} • {new Date(award.created_at).toLocaleString("pt-BR")}</p>)}{!awards.some(award => award.draw_id === selectedDrawId) && <p>Nenhuma premiação registrada.</p>}</div>
             {notice && <p className="notice" role="status">{notice}</p>}
           </div>
 
