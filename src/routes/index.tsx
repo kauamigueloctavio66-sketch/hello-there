@@ -199,6 +199,7 @@ function BingoApp() {
   const drawnSet = useMemo(() => new Set(drawnNumbers), [drawnNumbers]);
   const lastNumber = drawnNumbers.at(-1) ?? null;
   const pendingNumber = selectedState?.pending_number ?? null;
+  const presenterNumber = pendingNumber ?? lastNumber;
   const drawCards = useMemo(() => cards.filter((card) => card.draw_id === selectedDrawId), [cards, selectedDrawId]);
   const myCards = useMemo(
     () => cards.filter((card) => card.participant_id === participant?.id),
@@ -490,11 +491,11 @@ function BingoApp() {
                 <div className="empty-illustration"><Ticket size={36} /><Sparkles size={17} /></div>
                 <h3>Faça seu cadastro</h3>
                 <p>Preencha uma única vez para participar deste e dos próximos sorteios.</p>
-                <button className="text-btn" type="button" onClick={() => setRecovering(!recovering)}>{recovering ? "Voltar ao cadastro" : "Já tenho cadastro — recuperar acesso"}</button>
+                <button className="text-btn" type="button" onClick={() => setRecovering(!recovering)}>{recovering ? "Voltar ao cadastro" : "Já tenho cadastro — recuperar minha cartela ativa"}</button>
                 {recovering ? <form className="inappi-register-form" onSubmit={event => { event.preventDefault(); recoveryMutation.mutate(); }}>
                   <label>CPF<input value={cpf} onChange={event => setCpf(event.target.value)} maxLength={18} required /></label>
                   <label>Autorização da administração<input value={recoveryInput} onChange={event => setRecoveryInput(event.target.value)} maxLength={32} autoComplete="off" required /></label>
-                  <p>Procure a equipe do INAPPI para verificar sua identidade e receber uma autorização de uso único. CPF sozinho não libera o cadastro.</p>
+                  <p>Sua cartela e seu histórico serão recuperados sem gerar outra cartela. Procure o mesário para verificar sua identidade e receber uma autorização de uso único. Por segurança, CPF sozinho não libera o cadastro.</p>
                   <button className="primary-btn full-btn" disabled={recoveryMutation.isPending}>Recuperar acesso</button>
                 </form> : <form className="inappi-register-form" onSubmit={submitRegistration}>
                   <label>Nome completo
@@ -682,7 +683,7 @@ function BingoApp() {
                 <div><strong>ATENÇÃO: TEMOS GANHADOR!</strong><p>{pendingAwardCandidates.length} possível(is) contemplado(s). O sorteio está pausado. Confira e confirme a premiação na lista de ganhadores antes de continuar.</p></div>
               </div>
             )}
-            <div className="draw-stage"><div className="stage-label">{pendingNumber !== null ? "NÚMERO SORTEADO — AGUARDANDO ENVIO" : "ÚLTIMO NÚMERO ENVIADO"}</div><div className="draw-ball" key={pendingNumber ?? lastNumber ?? "none"}>{pendingNumber ?? lastNumber ?? "?"}</div><div className="draw-code">{(pendingNumber ?? lastNumber) ? <><strong>{numberLabel(pendingNumber ?? lastNumber!)}</strong><span className="presenter-call-phrase">{bingoCall(pendingNumber ?? lastNumber!)}</span></> : "PRONTO PARA COMEÇAR"}</div></div>
+            <div className="draw-stage"><div className="stage-label">{pendingNumber !== null ? "NÚMERO SORTEADO — AGUARDANDO ENVIO" : "ÚLTIMO NÚMERO ENVIADO"}</div><div className="draw-ball" key={pendingNumber ?? lastNumber ?? "none"}>{pendingNumber ?? lastNumber ?? "?"}</div><div className="draw-code">{presenterNumber !== null ? <><strong>{numberLabel(presenterNumber)}</strong><span className="presenter-call-phrase">{bingoCall(presenterNumber)}</span></> : "PRONTO PARA COMEÇAR"}</div></div>
             <div className="draw-actions">
               <button className="primary-btn draw-button" onClick={() => selectedDrawId && drawNumberMutation.mutate(selectedDrawId)} disabled={!selectedDraw || selectedDraw.status !== "active" || drawnNumbers.length >= 75 || pendingNumber !== null || pendingAwardCandidates.length > 0 || drawNumberMutation.isPending}><Dices size={20} />{drawNumberMutation.isPending ? "Sorteando..." : "Sortear número"}</button>
               <button className="primary-btn draw-button" onClick={() => selectedDrawId && publishNumberMutation.mutate(selectedDrawId)} disabled={!selectedDrawId || pendingNumber === null || publishNumberMutation.isPending}><CheckCircle2 size={18} />{publishNumberMutation.isPending ? "Enviando..." : "Enviar número"}</button>
