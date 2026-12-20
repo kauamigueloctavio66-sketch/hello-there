@@ -712,6 +712,7 @@ function BingoApp() {
               <button className="primary-btn draw-button" onClick={() => selectedDrawId && drawNumberMutation.mutate(selectedDrawId)} disabled={!selectedDraw || selectedDraw.status !== "active" || drawnNumbers.length >= 75 || pendingNumber !== null || drawNumberMutation.isPending}><Dices size={20} />{drawNumberMutation.isPending ? "Sorteando..." : "Sortear número"}</button>
               <div className="draw-publish-group">
                 <button className="primary-btn draw-button" onClick={() => selectedDrawId && publishNumberMutation.mutate(selectedDrawId)} disabled={!selectedDrawId || pendingNumber === null || publishNumberMutation.isPending}><CheckCircle2 size={18} />{publishNumberMutation.isPending ? "Enviando..." : "Enviar número"}</button>
+                {presenterNumber !== null && <div className="presenter-call-card" aria-live="polite"><div>FRASE PARA CANTAR</div><p>{bingoCall(presenterNumber)}</p><small>{numberLabel(presenterNumber)}</small></div>}
                 
                 
               </div>
@@ -733,7 +734,6 @@ function BingoApp() {
 
           <aside className="panel called-panel">
             <div className="panel-heading compact"><h3><ClipboardList size={18} /> Histórico do sorteio</h3><span>{drawnNumbers.length}/75</span></div>
-            {presenterNumber !== null && <div className="presenter-call-card" aria-live="polite"><div>FRASE PARA CANTAR</div><p>{bingoCall(presenterNumber)}</p><small>{numberLabel(presenterNumber)}</small></div>}
             <div className="called-grid">{drawnNumbers.length ? [...drawnNumbers].reverse().map((number, index) => <div className={index === 0 ? "called-number newest" : "called-number"} key={number}><small>{BINGO_COLUMNS[Math.floor((number - 1) / 15)]?.letter}</small>{number}</div>) : <div className="called-empty"><Dices size={30} /><p>Os números sorteados vão aparecer aqui.</p></div>}</div>
 
             <form className="inappi-room-form" onSubmit={submitDraw}>
