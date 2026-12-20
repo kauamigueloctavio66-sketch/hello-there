@@ -694,7 +694,10 @@ function BingoApp() {
             <div className="draw-stage"><div className="stage-label">{pendingNumber !== null ? "NÚMERO SORTEADO — AGUARDANDO ENVIO" : "ÚLTIMO NÚMERO ENVIADO"}</div><div className="draw-ball" key={pendingNumber ?? lastNumber ?? "none"}>{pendingNumber ?? lastNumber ?? "?"}</div><div className="draw-code">{presenterNumber !== null ? numberLabel(presenterNumber) : "PRONTO PARA COMEÇAR"}</div></div>
             <div className="draw-actions">
               <button className="primary-btn draw-button" onClick={() => selectedDrawId && drawNumberMutation.mutate(selectedDrawId)} disabled={!selectedDraw || selectedDraw.status !== "active" || drawnNumbers.length >= 75 || pendingNumber !== null || pendingAwardCandidates.length > 0 || drawNumberMutation.isPending}><Dices size={20} />{drawNumberMutation.isPending ? "Sorteando..." : "Sortear número"}</button>
-              <button className="primary-btn draw-button" onClick={() => selectedDrawId && publishNumberMutation.mutate(selectedDrawId)} disabled={!selectedDrawId || pendingNumber === null || publishNumberMutation.isPending}><CheckCircle2 size={18} />{publishNumberMutation.isPending ? "Enviando..." : "Enviar número"}</button>
+              <div className="draw-publish-group">
+                <button className="primary-btn draw-button" onClick={() => selectedDrawId && publishNumberMutation.mutate(selectedDrawId)} disabled={!selectedDrawId || pendingNumber === null || publishNumberMutation.isPending}><CheckCircle2 size={18} />{publishNumberMutation.isPending ? "Enviando..." : "Enviar número"}</button>
+                
+              </div>
               <button className="secondary-btn" onClick={() => selectedDrawId && undoMutation.mutate(selectedDrawId)} disabled={!selectedDrawId || (pendingNumber === null && !drawnNumbers.length) || undoMutation.isPending}><RefreshCw size={17} /> Desfazer</button>
             </div>
             <div className="draw-stats"><div><strong>{drawnNumbers.length}</strong><span>SORTEADOS</span></div><div><strong>{75 - drawnNumbers.length}</strong><span>RESTANTES</span></div><div><strong>{drawCards.length}</strong><span>CARTELAS</span></div></div>
