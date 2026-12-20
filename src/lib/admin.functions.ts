@@ -102,7 +102,7 @@ export const authorizeParticipantAccess = createServerFn({ method: "POST" })
   .inputValidator(z.object({ participantId: z.string().uuid(), cpf: z.string().trim().min(11).max(18) }))
   .handler(async ({ data }) => {
     await requireAdmin();
-    const cpf = data.cpf.replace(/\\D/g, "");
+        const cpf = data.cpf.replace(/\D/g, "");
     if (!validCpf(cpf)) throw new Error("Informe um CPF válido para liberar o acesso.");
     const code = newRecoveryCode();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
