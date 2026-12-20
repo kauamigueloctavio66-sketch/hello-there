@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { prizesSchema } from "./inappi";
+import { prizesSchema, validCpf } from "./inappi";
+
+import { cpfHash, newRecoveryCode, protectCpf, recoveryHash } from "./participant.server";
 
 import {
   isAdminUnlocked,
@@ -97,13 +99,23 @@ export const confirmAdminAward = createServerFn({ method: "POST" })
   });
 
 export const authorizeParticipantAccess = createServerFn({ method: "POST" })
-  .inputValidator(z.object({ participantId: z.string().uuid() }))
+  .inputValidator(z.object({ participantId: z.string().uuid(), cpf: z.string().trim().min(11).max(18) }))
   .handler(async ({ data }) => {
     await requireAdmin();
-    const { newRecoveryCode, recoveryHash } = await import("./participant.server");
+    const cpf = data.cpf.replace(/\\D/g, "");
+    if (!validCpf(cpf)) throw new Error("Informe um CPF válido para liberar o acesso.");
     const code = newRecoveryCode();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: credential, error } = await supabaseAdmin.from("inappi_participant_credentials").update({ recovery_hash: recoveryHash(code) }).eq("participant_id", data.participantId).select("participant_id").single();
-    if (error || !credential) throw new Error("Este cadastro ainda não possui CPF vinculado. Procure a equipe responsável pela atualização do cadastro.");
+    const { error } = await supabaseAdmin.from("inappi_participant_credentials").upsert({
+      participant_id: data.participantId,
+      cpf_hash: cpfHash(cpf),
+      cpf_encrypted: protectCpf(cpf),
+      cpf_last4: cpf.slice(-4),
+      recovery_hash: recoveryHash(code),
+    }, { onConflict: "participant_id" });
+    if (error) {
+      if (error.code === "23505") throw new Error("Este CPF já está vinculado a outro cadastro. Confira os dados antes de liberar.");
+      throw new Error("Não foi possível liberar o acesso. Verifique a conexão com o Supabase e tente novamente.");
+    }
     return { code };
   });
