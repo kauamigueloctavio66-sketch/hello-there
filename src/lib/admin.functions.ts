@@ -58,6 +58,16 @@ export const drawAdminNumber = createServerFn({ method: "POST" })
     return number;
   });
 
+export const publishAdminNumber = createServerFn({ method: "POST" })
+  .inputValidator(drawIdSchema)
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: number, error } = await supabaseAdmin.rpc("inappi_publish_number", { p_draw_id: data.drawId });
+    if (error) throw error;
+    return number;
+  });
+
 export const undoAdminNumber = createServerFn({ method: "POST" })
   .inputValidator(drawIdSchema)
   .handler(async ({ data }) => {
