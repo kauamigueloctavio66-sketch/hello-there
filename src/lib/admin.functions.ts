@@ -2,8 +2,6 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { prizesSchema, validCpf } from "./inappi";
 
-import { cpfHash, newRecoveryCode, protectCpf, recoveryHash } from "./participant.server";
-
 import {
   isAdminUnlocked,
   loadAdminData,
@@ -104,6 +102,7 @@ export const authorizeParticipantAccess = createServerFn({ method: "POST" })
     await requireAdmin();
         const cpf = data.cpf.replace(/\D/g, "");
     if (!validCpf(cpf)) throw new Error("Informe um CPF válido para liberar o acesso.");
+    const { cpfHash, newRecoveryCode, protectCpf, recoveryHash } = await import("./participant.server");
     const code = newRecoveryCode();
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("inappi_participant_credentials").upsert({
