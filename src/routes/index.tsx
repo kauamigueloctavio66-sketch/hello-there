@@ -218,6 +218,12 @@ function BingoApp() {
     drawCards
       .filter(card => hasWon(card.numbers, category, drawnNumbers))
       .filter(card => canConfirmAward(awards, selectedDrawId, selectedState?.round ?? 1, category, card.id, categoryLimit(selectedPrizes, category)))
+      .filter(card => !awards.some(award =>
+        award.draw_id === selectedDrawId &&
+        award.round === (selectedState?.round ?? 1) &&
+        award.card_id === card.id &&
+        JSON.stringify(award.drawn_numbers) !== JSON.stringify(drawnNumbers)
+      ))
       .map(card => ({ card, category })),
   );
   const myParticipations = participant
