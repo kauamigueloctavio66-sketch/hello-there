@@ -42,3 +42,27 @@ export const joinParticipantDraw = createServerFn({ method: "POST" }).inputValid
   if (error) throw new Error("Não foi possível gerar a cartela. Confira se o sorteio está ativo."); return cardId;
 });
 export const logoutParticipant = createServerFn({ method: "POST" }).handler(async () => { const session = await participantSession(); await session.clear(); return { ok: true }; });
+
+
+/** Public-safe winner announcements: only confirmed award details, no CPF, address or contact data. */
+export const getPublicAwards = createServerFn({ method: "GET" }).handler(async () => {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: awards, error } = await supabaseAdmin
+    .from("inappi_awards")
+    .select("id, draw_id, round, category, prize_title, participant_name, created_at")
+    .order("created_at", { ascending: false })
+    .limit(30);
+  if (error) throw new Error("Não foi possível carregar os ganhadores.");
+  if (!awards?.length) return [];
+  const drawIds = [...new Set(awards.map((award) => award.draw_id))];
+  const { data: draws, error: drawsError } = await supabaseAdmin
+    .from("inappi_draws")
+    .select("id, title")
+    .in("id", drawIds);
+  if (drawsError) throw new Error("Não foi possível carregar os nomes dos sorteios.");
+  const titles = new Map((draws ?? []).map((draw) => [draw.id, draw.title]));
+  return awards.map((award) => ({
+    ...award,
+    draw_title: titles.get(award.draw_id) ?? "Bingo INAPPI",
+  }));
+});
