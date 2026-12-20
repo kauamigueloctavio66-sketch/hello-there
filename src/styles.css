@@ -547,3 +547,103 @@ footer {text-align:center;padding:18px 0 0;color:#a3ada3;font-size:8px;letter-sp
     padding: 1.1rem;
   }
 }
+
+
+
+/* Frase do apresentador em destaque, separada do globo do número */
+.inappi-bingo .presenter-call-card {
+  display: grid;
+  gap: 9px;
+  margin: 14px 0 16px;
+  padding: 17px 18px;
+  border: 2px solid #06b6d4;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #082f49, #0c4a6e);
+  box-shadow: 0 0 22px #06b6d433;
+  text-align: center;
+}
+.inappi-bingo .presenter-call-card > div {
+  color: #67e8f9;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.8px;
+}
+.inappi-bingo .presenter-call-card p {
+  margin: 0;
+  color: #f0fdff;
+  font-size: clamp(16px, 2.2vw, 23px);
+  font-weight: 900;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.inappi-bingo .presenter-call-card small {
+  justify-self: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #67e8f9;
+  color: #082f49;
+  font-size: 10px;
+  font-weight: 900;
+}
+.inappi-bingo .inappi-access-release-form {
+  display: grid;
+  gap: 9px;
+  margin-top: 8px;
+  padding: 12px;
+  border: 1px solid #0e7490;
+  border-radius: 10px;
+  background: #082f4933;
+}
+.inappi-bingo .inappi-access-release-form label {
+  display: grid;
+  gap: 6px;
+  color: #a5f3fc;
+  font-size: 10px;
+  font-weight: 800;
+}
+.inappi-bingo .inappi-access-release-form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 11px 12px;
+  border: 1px solid #0891b2;
+  border-radius: 8px;
+  background: #071c2c;
+  color: #ecfeff;
+  font-size: 13px;
+}
+.inappi-bingo .inappi-access-release-form input:focus {
+  outline: 2px solid #22d3ee;
+  outline-offset: 1px;
+}
+.inappi-bingo .inappi-access-release-form .inappi-draw-admin-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.inappi-bingo .inappi-access-release-form .inappi-draw-admin-actions button {
+  min-height: 38px;
+  padding: 8px 11px;
+  border: 1px solid #0891b2;
+  border-radius: 8px;
+  background: #0e7490;
+  color: #ecfeff;
+  font-size: 10px;
+  font-weight: 800;
+}
+.inappi-bingo .inappi-access-release-form .inappi-draw-admin-actions button:disabled {
+  cursor: not-allowed;
+  opacity: .45;
+}
+.inappi-bingo .inappi-privacy-note code {
+  display: inline-block;
+  margin: 7px 0;
+  padding: 9px 12px;
+  border: 1px solid #06b6d4;
+  border-radius: 8px;
+  background: #082f49;
+  color: #a5f3fc;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  overflow-wrap: anywhere;
+}
