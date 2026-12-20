@@ -103,6 +103,8 @@ function BingoApp() {
   const [notice, setNotice] = useState("");
   const [cpf, setCpf] = useState("");
   const [adminAccessCode, setAdminAccessCode] = useState("");
+  const [accessParticipantId, setAccessParticipantId] = useState("");
+  const [accessCpf, setAccessCpf] = useState("");
   const [recoveryInput, setRecoveryInput] = useState("");
   const [recovering, setRecovering] = useState(false);
   const [participantSearch, setParticipantSearch] = useState("");
@@ -275,8 +277,14 @@ function BingoApp() {
     onError: (error) => setNotice(errorMessage(error)),
   });
   const authorizeMutation = useMutation({
-    mutationFn: (participantId: string) => authorizeAccess({ data: { participantId } }),
-    onSuccess: result => setAdminAccessCode(result.code),
+    mutationFn: (input: { participantId: string; cpf: string }) => authorizeAccess({ data: input }),
+    onSuccess: result => {
+      setAdminAccessCode(result.code);
+      setAccessParticipantId("");
+      setAccessCpf("");
+      setNotice("Acesso liberado. Entregue o código de uso único ao participante após conferir sua identidade.");
+      queryClient.invalidateQueries({ queryKey: ["inappi-admin-data"] });
+    },
     onError: error => setNotice(errorMessage(error)),
   });
   const recoveryMutation = useMutation({
@@ -683,7 +691,7 @@ function BingoApp() {
                 <div><strong>ATENÇÃO: TEMOS GANHADOR!</strong><p>{pendingAwardCandidates.length} possível(is) contemplado(s). O sorteio está pausado. Confira e confirme a premiação na lista de ganhadores antes de continuar.</p></div>
               </div>
             )}
-            <div className="draw-stage"><div className="stage-label">{pendingNumber !== null ? "NÚMERO SORTEADO — AGUARDANDO ENVIO" : "ÚLTIMO NÚMERO ENVIADO"}</div><div className="draw-ball" key={pendingNumber ?? lastNumber ?? "none"}>{pendingNumber ?? lastNumber ?? "?"}</div><div className="draw-code">{presenterNumber !== null ? <><strong>{numberLabel(presenterNumber)}</strong><span className="presenter-call-phrase">{bingoCall(presenterNumber)}</span></> : "PRONTO PARA COMEÇAR"}</div></div>
+            <div className="draw-stage"><div className="stage-label">{pendingNumber !== null ? "NÚMERO SORTEADO — AGUARDANDO ENVIO" : "ÚLTIMO NÚMERO ENVIADO"}</div><div className="draw-ball" key={pendingNumber ?? lastNumber ?? "none"}>{pendingNumber ?? lastNumber ?? "?"}</div><div className="draw-code">{presenterNumber !== null ? numberLabel(presenterNumber) : "PRONTO PARA COMEÇAR"}</div></div>
             <div className="draw-actions">
               <button className="primary-btn draw-button" onClick={() => selectedDrawId && drawNumberMutation.mutate(selectedDrawId)} disabled={!selectedDraw || selectedDraw.status !== "active" || drawnNumbers.length >= 75 || pendingNumber !== null || pendingAwardCandidates.length > 0 || drawNumberMutation.isPending}><Dices size={20} />{drawNumberMutation.isPending ? "Sorteando..." : "Sortear número"}</button>
               <button className="primary-btn draw-button" onClick={() => selectedDrawId && publishNumberMutation.mutate(selectedDrawId)} disabled={!selectedDrawId || pendingNumber === null || publishNumberMutation.isPending}><CheckCircle2 size={18} />{publishNumberMutation.isPending ? "Enviando..." : "Enviar número"}</button>
@@ -705,6 +713,7 @@ function BingoApp() {
 
           <aside className="panel called-panel">
             <div className="panel-heading compact"><h3><ClipboardList size={18} /> Histórico do sorteio</h3><span>{drawnNumbers.length}/75</span></div>
+            {presenterNumber !== null && <div className="presenter-call-card" aria-live="polite"><div>FRASE PARA CANTAR</div><p>{bingoCall(presenterNumber)}</p><small>{numberLabel(presenterNumber)}</small></div>}
             <div className="called-grid">{drawnNumbers.length ? [...drawnNumbers].reverse().map((number, index) => <div className={index === 0 ? "called-number newest" : "called-number"} key={number}><small>{BINGO_COLUMNS[Math.floor((number - 1) / 15)]?.letter}</small>{number}</div>) : <div className="called-empty"><Dices size={30} /><p>Os números sorteados vão aparecer aqui.</p></div>}</div>
 
             <form className="inappi-room-form" onSubmit={submitDraw}>
@@ -736,7 +745,7 @@ function BingoApp() {
               <div className="inappi-room-heading"><Users size={16} /><b>CADASTROS DE PARTICIPANTES</b><span>{participants.length}</span></div>
               {adminAccessCode && <div className="inappi-privacy-note"><div><strong>Autorização de uso único</strong><p>Entregue somente ao participante cuja identidade você verificou.</p><code data-testid="admin-access-code">{adminAccessCode}</code><button className="text-btn" onClick={() => setAdminAccessCode("")}>Ocultar autorização</button></div></div>}
               <label>Pesquisar cadastros<input value={participantSearch} onChange={event => { setParticipantSearch(event.target.value); setParticipantPage(0); }} placeholder="Nome, telefone ou CPF completo" maxLength={120} /></label>
-              {participants.length ? participants.map((person) => <article key={person.id}><strong>{person.full_name}</strong><small>CPF: {"cpf" in person ? String(person.cpf) : "Protegido"}</small><small>Telefone: {person.phone}</small><small>{person.address}</small><em>{person.is_minor ? "Menor de idade • autorização do responsável registrada" : "Cadastro com consentimento registrado"}</em><button className="secondary-btn" disabled={authorizeMutation.isPending} onClick={() => { if (window.confirm("Você verificou a identidade desta pessoa? Libere somente após confirmar com o participante.")) authorizeMutation.mutate(person.id); }}>Liberar acesso verificado</button></article>) : <p>Nenhum cadastro realizado ainda.</p>}
+              {participants.length ? participants.map((person) => <article key={person.id}><strong>{person.full_name}</strong><small>CPF: {"cpf" in person ? String(person.cpf) : "Protegido"}</small><small>Telefone: {person.phone}</small><small>{person.address}</small><em>{person.is_minor ? "Menor de idade • autorização do responsável registrada" : "Cadastro com consentimento registrado"}</em>{accessParticipantId === person.id ? <div className="inappi-access-release-form"><label>Confirme o CPF do participante<input type="text" inputMode="numeric" autoComplete="off" maxLength={14} placeholder="000.000.000-00" value={accessCpf} onChange={event => setAccessCpf(event.target.value)} /></label><div className="inappi-draw-admin-actions"><button type="button" disabled={authorizeMutation.isPending || accessCpf.replace(/\D/g, "").length !== 11} onClick={() => { if (window.confirm("Você conferiu a identidade e o CPF com o participante?")) authorizeMutation.mutate({ participantId: person.id, cpf: accessCpf }); }}>{authorizeMutation.isPending ? "Liberando..." : "Confirmar e liberar acesso"}</button><button type="button" onClick={() => { setAccessParticipantId(""); setAccessCpf(""); }}>Cancelar</button></div></div> : <button type="button" className="secondary-btn" disabled={authorizeMutation.isPending} onClick={() => { setAdminAccessCode(""); setAccessParticipantId(person.id); setAccessCpf(""); }}>Liberar acesso verificado</button>}</article>) : <p>Nenhum cadastro realizado ainda.</p>}
               <div className="inappi-draw-admin-actions"><button disabled={participantPage === 0} onClick={() => setParticipantPage(current => current - 1)}>Cadastros anteriores</button><span>Página {participantPage + 1} • {adminDataQuery.data?.participantCount ?? 0} cadastros</span><button disabled={(participantPage + 1) * 25 >= (adminDataQuery.data?.participantCount ?? 0)} onClick={() => setParticipantPage(current => current + 1)}>Próximos cadastros</button></div>
             </div>
             <div className="inappi-admin-summary"><div><Users size={15} /><span>{participants.length} cadastros</span></div><div><Ticket size={15} /><span>{drawCards.length} cartelas neste sorteio</span></div><div><ShieldCheck size={15} /><span>Acesso protegido por senha</span></div></div>
