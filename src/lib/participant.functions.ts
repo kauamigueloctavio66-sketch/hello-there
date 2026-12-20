@@ -7,14 +7,15 @@ export const getParticipantData = createServerFn({ method: "GET" }).handler(asyn
   if (!session.data.participantId) return null;
   const id = session.data.participantId;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const [person, cards, participations, draws] = await Promise.all([
+  const [person, cards, participations, draws, awards] = await Promise.all([
     supabaseAdmin.from("inappi_participants").select("*").eq("id", id).single(),
     supabaseAdmin.from("cards").select("*").eq("participant_id", id),
     supabaseAdmin.from("inappi_participations").select("*").eq("participant_id", id),
     supabaseAdmin.from("inappi_draws").select("*").eq("status", "active").order("created_at", { ascending: false }),
+    supabaseAdmin.from("inappi_awards").select("*").eq("participant_id", id).order("created_at", { ascending: true }),
   ]);
-  if (person.error || cards.error || participations.error || draws.error) throw new Error("Não foi possível carregar seu cadastro.");
-  return { participant: person.data, cards: cards.data, participations: participations.data, draws: draws.data };
+  if (person.error || cards.error || participations.error || draws.error || awards.error) throw new Error("Não foi possível carregar seu cadastro.");
+  return { participant: person.data, cards: cards.data, participations: participations.data, draws: draws.data, awards: awards.data };
 });
 export const registerParticipant = createServerFn({ method: "POST" }).inputValidator(registrationSchema).handler(async ({ data }) => {
   const session = await participantSession();
