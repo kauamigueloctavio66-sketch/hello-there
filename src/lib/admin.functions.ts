@@ -96,6 +96,24 @@ export const confirmAdminAward = createServerFn({ method: "POST" })
     return id;
   });
 
+export const clearPublicAwards = createServerFn({ method: "POST" }).handler(async () => {
+  await requireAdmin();
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { error } = await supabaseAdmin.rpc("inappi_clear_public_awards");
+  if (error) throw new Error("Não foi possível limpar a lista pública.");
+  return { ok: true };
+});
+
+export const deleteAdminParticipant = createServerFn({ method: "POST" })
+  .inputValidator(z.object({ participantId: z.string().uuid() }))
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.rpc("inappi_delete_participant", { p_participant_id: data.participantId });
+    if (error) throw new Error("Não foi possível excluir o cadastro. Atualize o painel e tente novamente.");
+    return { ok: true };
+  });
+
 export const authorizeParticipantAccess = createServerFn({ method: "POST" })
   .inputValidator(z.object({ participantId: z.string().uuid(), cpf: z.string().trim().min(11).max(18) }))
   .handler(async ({ data }) => {

@@ -92,6 +92,13 @@
       "when": 1797735067152,
       "tag": "0012_apply_pending_migrations",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797736824642,
+      "tag": "0013_inappi_winner_visibility_and_participant_removal",
+      "breakpoints": true
     }
   ]
 }

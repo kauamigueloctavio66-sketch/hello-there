@@ -105,6 +105,7 @@ export type Database = {
           participant_id: string
           participant_name: string
           prize_title: string
+          public_hidden_at: string | null
           round: number
         }
         ComputedFields: never
@@ -119,6 +120,7 @@ export type Database = {
           participant_id: string
           participant_name: string
           prize_title: string
+          public_hidden_at?: string | null
           round: number
         }
         Update: {
@@ -132,6 +134,7 @@ export type Database = {
           participant_id?: string
           participant_name?: string
           prize_title?: string
+          public_hidden_at?: string | null
           round?: number
         }
         Relationships: [
@@ -140,13 +143,6 @@ export type Database = {
             columns: ["draw_id"]
             isOneToOne: false
             referencedRelation: "inappi_draws"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "inappi_awards_participant_id_fkey"
-            columns: ["participant_id"]
-            isOneToOne: false
-            referencedRelation: "inappi_participants"
             referencedColumns: ["id"]
           },
         ]
@@ -351,6 +347,10 @@ export type Database = {
         Args: { p_called: number[]; p_card: number[]; p_category: string }
         Returns: boolean
       }
+      inappi_clear_public_awards: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       inappi_confirm_award: {
         Args: {
           p_card_id: string
@@ -359,6 +359,10 @@ export type Database = {
           p_round: number
         }
         Returns: string
+      }
+      inappi_delete_participant: {
+        Args: { p_participant_id: string }
+        Returns: undefined
       }
       inappi_draw_number: { Args: { p_draw_id: string }; Returns: number }
       inappi_join_draw: { Args: { p_draw_id: string }; Returns: string }

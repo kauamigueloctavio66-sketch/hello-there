@@ -14,6 +14,7 @@ export const getParticipantData = createServerFn({ method: "GET" }).handler(asyn
     supabaseAdmin.from("inappi_draws").select("*").eq("status", "active").order("created_at", { ascending: false }),
     supabaseAdmin.from("inappi_awards").select("*").eq("participant_id", id).order("created_at", { ascending: true }),
   ]);
+  if (person.error?.code === "PGRST116") { await session.clear(); return null; }
   if (person.error || cards.error || participations.error || draws.error || awards.error) throw new Error("Não foi possível carregar seu cadastro.");
   return { participant: person.data, cards: cards.data, participations: participations.data, draws: draws.data, awards: awards.data };
 });
@@ -39,7 +40,7 @@ export const joinParticipantDraw = createServerFn({ method: "POST" }).inputValid
   const id = await requireParticipant();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: cardId, error } = await supabaseAdmin.rpc("inappi_join_registered_draw", { p_participant_id: id, p_draw_id: data.drawId });
-  if (error) throw new Error("Não foi possível gerar a cartela. Confira se o sorteio está ativo."); return cardId;
+  if (error) throw new Error(error.message.includes("contemplado") ? "Você já foi contemplado. Sua participação nesta rodada foi encerrada." : "Não foi possível gerar a cartela. Confira se o sorteio está ativo."); return cardId;
 });
 export const logoutParticipant = createServerFn({ method: "POST" }).handler(async () => { const session = await participantSession(); await session.clear(); return { ok: true }; });
 
@@ -50,7 +51,9 @@ export const getPublicAwards = createServerFn({ method: "GET" }).handler(async (
   const { data: awards, error } = await supabaseAdmin
     .from("inappi_awards")
     .select("id, draw_id, round, category, prize_title, participant_name, created_at")
+    .is("public_hidden_at", null)
     .order("created_at", { ascending: false })
+    .order("id")
     .limit(30);
   if (error) throw new Error("Não foi possível carregar os ganhadores.");
   if (!awards?.length) return [];

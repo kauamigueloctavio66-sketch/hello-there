@@ -25,6 +25,8 @@ import globo from "@/assets/globo-bingo.jpg.asset.json";
 import {
   authorizeParticipantAccess,
   confirmAdminAward,
+  clearPublicAwards,
+  deleteAdminParticipant,
   drawAdminNumber,
   publishAdminNumber,
   getAdminAccess,
@@ -126,7 +128,8 @@ function BingoApp() {
   const [drawStatus, setDrawStatus] = useState<"active" | "inactive">("active");
 
   const [manualMarks, setManualMarks] = useState<Record<string, number[]>>({});
-  const [celebration, setCelebration] = useState<string[]>([]);
+  const [dismissedPossible, setDismissedPossible] = useState("");
+  const [dismissedAward, setDismissedAward] = useState("");
 
   const [liveConnected, setLiveConnected] = useState(false);
 
@@ -137,8 +140,11 @@ function BingoApp() {
   const logout = useServerFn(logoutParticipant);
   const confirmAward = useServerFn(confirmAdminAward);
   const authorizeAccess = useServerFn(authorizeParticipantAccess);
+  const clearWinners = useServerFn(clearPublicAwards);
+  const deleteParticipant = useServerFn(deleteAdminParticipant);
+  const fetchPublicAwards = useServerFn(getPublicAwards);
   const participantDataQuery = useQuery({ queryKey: ["inappi-participant-data"], queryFn: () => fetchParticipant() });
-  const publicAwardsQuery = useQuery({ queryKey: ["inappi-public-awards"], queryFn: () => getPublicAwards(), refetchInterval: 5000, staleTime: 0 });
+  const publicAwardsQuery = useQuery({ queryKey: ["inappi-public-awards"], queryFn: () => fetchPublicAwards(), staleTime: 0 });
   const participant = participantDataQuery.data?.participant ?? null;
   const user = participant;
 
@@ -221,7 +227,7 @@ function BingoApp() {
   const pendingAwardCandidates = categories.flatMap(category =>
     drawCards
       .filter(card => hasWon(card.numbers, category, drawnNumbers))
-      .filter(card => canConfirmAward(awards, selectedDrawId, selectedState?.round ?? 1, category, card.id, categoryLimit(selectedPrizes, category)))
+      .filter(card => canConfirmAward(awards, selectedDrawId, selectedState?.round ?? 1, category, card.id, categoryLimit(selectedPrizes, category), drawnNumbers))
       .filter(card => !awards.some(award =>
         award.draw_id === selectedDrawId &&
         award.round === (selectedState?.round ?? 1) &&
@@ -230,9 +236,24 @@ function BingoApp() {
       ))
       .map(card => ({ card, category })),
   );
+  const possibleKey = JSON.stringify([selectedDrawId, selectedState?.round, drawnNumbers, pendingAwardCandidates.map(item => `${item.card.id}:${item.category}`)]);
+  const myAwardKey = JSON.stringify(myCurrentAwards.map(award => award.id));
   const myParticipations = participant
     ? participations.filter((item) => item.participant_id === participant.id)
     : [];
+
+  useEffect(() => {
+    const channel = supabase.channel("inappi-public-awards")
+      .on("broadcast", { event: "awards_changed" }, () => {
+        queryClient.invalidateQueries({ queryKey: ["inappi-public-awards"] });
+        queryClient.invalidateQueries({ queryKey: ["inappi-participant-data"] });
+        queryClient.invalidateQueries({ queryKey: ["inappi-admin-data"] });
+      })
+      .subscribe(status => {
+        if (status === "SUBSCRIBED") queryClient.invalidateQueries({ queryKey: ["inappi-public-awards"] });
+      });
+    return () => { supabase.removeChannel(channel); };
+  }, [queryClient]);
 
   useEffect(() => {
     if (!user && !isAdmin) return;
@@ -300,8 +321,24 @@ function BingoApp() {
   });
   const awardMutation = useMutation({
     mutationFn: (input: { cardId: string; category: WinningRule }) => confirmAward({ data: { ...input, drawId: selectedDrawId, round: selectedState?.round ?? 1 } }),
-    onSuccess: (_, input) => { queryClient.invalidateQueries({ queryKey: ["inappi-admin-data"] }); queryClient.invalidateQueries({ queryKey: ["inappi-participant-data"] }); queryClient.invalidateQueries({ queryKey: ["inappi-public-awards"] }); setCelebration([`${categoryNames[input.category]}: ${drawCards.find(card => card.id === input.cardId)?.name ?? "Participante"}`]); setNotice("Premiação confirmada e publicada para todos."); },
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["inappi-admin-data"] }); queryClient.invalidateQueries({ queryKey: ["inappi-participant-data"] }); queryClient.invalidateQueries({ queryKey: ["inappi-public-awards"] }); setNotice("Premiação confirmada e publicada para todos."); },
     onError: (error) => setNotice(errorMessage(error)),
+  });
+
+  const clearWinnersMutation = useMutation({
+    mutationFn: () => clearWinners(),
+    onSuccess: () => { queryClient.invalidateQueries({ queryKey: ["inappi-public-awards"] }); queryClient.invalidateQueries({ queryKey: ["inappi-admin-data"] }); setNotice("Lista pública limpa. Histórico e bloqueios preservados."); },
+    onError: error => setNotice(errorMessage(error)),
+  });
+  const deleteParticipantMutation = useMutation({
+    mutationFn: (participantId: string) => deleteParticipant({ data: { participantId } }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["inappi-admin-data"] });
+      queryClient.invalidateQueries({ queryKey: ["inappi-participant-data"] });
+      setAdminAccessCode(""); setAccessParticipantId(""); setAccessCpf("");
+      setNotice("Cadastro excluído. O histórico de premiações foi preservado.");
+    },
+    onError: error => setNotice(errorMessage(error)),
   });
 
   const unlockAdminMutation = useMutation({
@@ -378,7 +415,8 @@ function BingoApp() {
       queryClient.invalidateQueries({ queryKey: ["inappi-participant-data"] });
       queryClient.invalidateQueries({ queryKey: ["inappi-admin-data"] });
       setManualMarks((current) => ({ ...current, [drawId]: [] }));
-      setCelebration([]);
+      setDismissedPossible("");
+      setDismissedAward("");
       setNotice("Rodada zerada. Os cadastros, as inscrições e o histórico de premiações foram preservados; as cartelas podem ser geradas novamente.");
     },
     onError: (error) => setNotice(errorMessage(error)),
@@ -430,7 +468,7 @@ function BingoApp() {
   }
 
   function toggleMark(number: number) {
-    if (!selectedDrawId || !drawnSet.has(number)) return;
+    if (!selectedDrawId || !drawnSet.has(number) || myCurrentAwards.length > 0) return;
     setManualMarks((current) => {
       const existing = current[selectedDrawId] ?? [];
       return {
@@ -557,7 +595,7 @@ function BingoApp() {
 
                   <div className="inappi-privacy-note">
                     <ShieldCheck size={15} />
-                    <span>O INAPPI usará nome, CPF, endereço e telefone para organizar sua participação, entregar prêmios e contatá-lo sobre o bingo. O acesso é restrito à administração. Você pode solicitar correção ou eliminação dos dados à equipe do INAPPI.</span>
+                    <span>O INAPPI usará nome, CPF, endereço e telefone para organizar sua participação, entregar prêmios e contatá-lo sobre o bingo. CPF, endereço e telefone são restritos à administração. Após uma premiação confirmada, seu nome, a categoria e o prêmio serão anunciados publicamente. Você pode solicitar correção ou eliminação dos dados à equipe do INAPPI.</span>
                   </div>
                   <label className="inappi-consent">
                     <input type="checkbox" checked={privacyConsent} onChange={(event) => setPrivacyConsent(event.target.checked)} required />
@@ -618,7 +656,7 @@ function BingoApp() {
                             <button
                               key={index}
                               className={(drawnSet.has(number) || markedSet.has(number)) ? "bingo-cell manual-cell marked-cell" : "bingo-cell manual-cell"}
-                              disabled={!drawnSet.has(number)}
+                              disabled={!drawnSet.has(number) || myCurrentAwards.length > 0}
                               onClick={() => toggleMark(number)}
                               aria-label={`Número ${number}${drawnSet.has(number) ? " — sorteado" : ""}`}
                             >
@@ -701,12 +739,6 @@ function BingoApp() {
                 </select>
               </label>
             )}
-            {pendingAwardCandidates.length > 0 && (
-              <div className="inappi-winners-alert" role="alert">
-                <Trophy size={22} />
-                <div><strong>ATENÇÃO: TEMOS GANHADOR!</strong><p>{pendingAwardCandidates.length} possível(is) contemplado(s). O apresentador já pode continuar o sorteio. Confira os possíveis ganhadores e confirme a premiação na lista abaixo.</p></div>
-              </div>
-            )}
             <div className="draw-stage"><div className="stage-label">{pendingNumber !== null ? "NÚMERO SORTEADO — AGUARDANDO ENVIO" : "ÚLTIMO NÚMERO ENVIADO"}</div><div className="draw-ball" key={pendingNumber ?? lastNumber ?? "none"}>{pendingNumber ?? lastNumber ?? "?"}</div><div className="draw-code">{presenterNumber !== null ? numberLabel(presenterNumber) : "PRONTO PARA COMEÇAR"}</div></div>
             <div className="draw-actions">
               <button className="primary-btn draw-button" onClick={() => selectedDrawId && drawNumberMutation.mutate(selectedDrawId)} disabled={!selectedDraw || selectedDraw.status !== "active" || drawnNumbers.length >= 75 || pendingNumber !== null || drawNumberMutation.isPending}><Dices size={20} />{drawNumberMutation.isPending ? "Sorteando..." : "Sortear número"}</button>
@@ -725,9 +757,12 @@ function BingoApp() {
               return <div className="inappi-winners-list" key={category}>
                 <div className="prize-progress-heading"><Trophy size={16} />{categoryNames[category]} — {selectedPrizes[category].title}</div>
                 <p>{recorded.length}/{categoryLimit(selectedPrizes, category)} premiações confirmadas</p>
-                {possible.length ? possible.map(card => <div key={card.id}><Crown size={15} />{card.name}<button className="secondary-btn" disabled={awardMutation.isPending || !canConfirmAward(awards, selectedDrawId, selectedState?.round ?? 1, category, card.id, categoryLimit(selectedPrizes, category))} onClick={() => awardMutation.mutate({ cardId: card.id, category })}>{recorded.some(award => award.card_id === card.id) ? "Premiação registrada" : `Confirmar ${categoryNames[category]}`}</button></div>) : <p>Nenhuma cartela completou esta categoria ainda.</p>}
+                {possible.length ? possible.map(card => <div key={card.id}><Crown size={15} />{card.name}<button className="secondary-btn" disabled={awardMutation.isPending || !canConfirmAward(awards, selectedDrawId, selectedState?.round ?? 1, category, card.id, categoryLimit(selectedPrizes, category), drawnNumbers)} onClick={() => awardMutation.mutate({ cardId: card.id, category })}>{recorded.some(award => award.card_id === card.id) ? "Premiação registrada" : `Confirmar ${categoryNames[category]}`}</button></div>) : <p>Nenhuma cartela completou esta categoria ainda.</p>}
               </div>;
             })}
+            <button className="secondary-btn" disabled={clearWinnersMutation.isPending} onClick={() => {
+              if (window.confirm("Limpar somente a lista pública de ganhadores? O histórico e o bloqueio dos contemplados serão preservados.")) clearWinnersMutation.mutate();
+            }}>{clearWinnersMutation.isPending ? "Limpando lista..." : "Limpar lista de ganhadores"}</button>
             <div className="inappi-winners-list"><div className="prize-progress-heading"><History size={16} />HISTÓRICO DE PREMIAÇÕES</div>{awards.filter(award => award.draw_id === selectedDrawId).sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()).map(award => <p key={award.id}>{award.participant_name} — {categoryNames[asRule(award.category)]} — {award.prize_title} • Rodada {award.round} • {new Date(award.created_at).toLocaleString("pt-BR")}</p>)}{!awards.some(award => award.draw_id === selectedDrawId) && <p>Nenhuma premiação registrada.</p>}</div>
             {notice && <p className="notice" role="status">{notice}</p>}
           </div>
@@ -765,7 +800,9 @@ function BingoApp() {
               <div className="inappi-room-heading"><Users size={16} /><b>CADASTROS DE PARTICIPANTES</b><span>{participants.length}</span></div>
               {adminAccessCode && <div className="inappi-privacy-note"><div><strong>Autorização de uso único</strong><p>Entregue somente ao participante cuja identidade você verificou.</p><code data-testid="admin-access-code">{adminAccessCode}</code><button className="text-btn" onClick={() => setAdminAccessCode("")}>Ocultar autorização</button></div></div>}
               <label>Pesquisar cadastros<input value={participantSearch} onChange={event => { setParticipantSearch(event.target.value); setParticipantPage(0); }} placeholder="Nome, telefone ou CPF completo" maxLength={120} /></label>
-              {participants.length ? participants.map((person) => <article key={person.id}><strong>{person.full_name}</strong><small>CPF: {"cpf" in person ? String(person.cpf) : "Protegido"}</small><small>Telefone: {person.phone}</small><small>{person.address}</small><em>{person.is_minor ? "Menor de idade • autorização do responsável registrada" : "Cadastro com consentimento registrado"}</em>{accessParticipantId === person.id ? <div className="inappi-access-release-form"><label>Confirme o CPF do participante<input type="text" inputMode="numeric" autoComplete="off" maxLength={14} placeholder="000.000.000-00" value={accessCpf} onChange={event => setAccessCpf(event.target.value)} /></label><div className="inappi-draw-admin-actions"><button type="button" disabled={authorizeMutation.isPending || accessCpf.replace(/\D/g, "").length !== 11} onClick={() => { if (window.confirm("Você conferiu a identidade e o CPF com o participante?")) authorizeMutation.mutate({ participantId: person.id, cpf: accessCpf }); }}>{authorizeMutation.isPending ? "Liberando..." : "Confirmar e liberar acesso"}</button><button type="button" onClick={() => { setAccessParticipantId(""); setAccessCpf(""); }}>Cancelar</button></div></div> : <button type="button" className="secondary-btn" disabled={authorizeMutation.isPending} onClick={() => { setAdminAccessCode(""); setAccessParticipantId(person.id); setAccessCpf(""); }}>Liberar acesso verificado</button>}</article>) : <p>Nenhum cadastro realizado ainda.</p>}
+              {participants.length ? participants.map((person) => <article key={person.id}><strong>{person.full_name}</strong><small>CPF: {"cpf" in person ? String(person.cpf) : "Protegido"}</small><small>Telefone: {person.phone}</small><small>{person.address}</small><em>{person.is_minor ? "Menor de idade • autorização do responsável registrada" : "Cadastro com consentimento registrado"}</em>{accessParticipantId === person.id ? <div className="inappi-access-release-form"><label>Confirme o CPF do participante<input type="text" inputMode="numeric" autoComplete="off" maxLength={14} placeholder="000.000.000-00" value={accessCpf} onChange={event => setAccessCpf(event.target.value)} /></label><div className="inappi-draw-admin-actions"><button type="button" disabled={authorizeMutation.isPending || accessCpf.replace(/\D/g, "").length !== 11} onClick={() => { if (window.confirm("Você conferiu a identidade e o CPF com o participante?")) authorizeMutation.mutate({ participantId: person.id, cpf: accessCpf }); }}>{authorizeMutation.isPending ? "Liberando..." : "Confirmar e liberar acesso"}</button><button type="button" onClick={() => { setAccessParticipantId(""); setAccessCpf(""); }}>Cancelar</button></div></div> : <button type="button" className="secondary-btn" disabled={authorizeMutation.isPending} onClick={() => { setAdminAccessCode(""); setAccessParticipantId(person.id); setAccessCpf(""); }}>Liberar acesso verificado</button>}<button type="button" className="secondary-btn" disabled={deleteParticipantMutation.isPending} onClick={() => {
+                if (window.confirm(`Excluir o cadastro de ${person.full_name}, suas credenciais, inscrições e cartelas? O histórico de premiações será preservado. Esta ação não pode ser desfeita.`)) deleteParticipantMutation.mutate(person.id);
+              }}>Excluir cadastro</button></article>) : <p>Nenhum cadastro realizado ainda.</p>}
               <div className="inappi-draw-admin-actions"><button disabled={participantPage === 0} onClick={() => setParticipantPage(current => current - 1)}>Cadastros anteriores</button><span>Página {participantPage + 1} • {adminDataQuery.data?.participantCount ?? 0} cadastros</span><button disabled={(participantPage + 1) * 25 >= (adminDataQuery.data?.participantCount ?? 0)} onClick={() => setParticipantPage(current => current + 1)}>Próximos cadastros</button></div>
             </div>
             <div className="inappi-admin-summary"><div><Users size={15} /><span>{participants.length} cadastros</span></div><div><Ticket size={15} /><span>{drawCards.length} cartelas neste sorteio</span></div><div><ShieldCheck size={15} /><span>Acesso protegido por senha</span></div></div>
@@ -775,9 +812,22 @@ function BingoApp() {
 
       <section className="bottom-strip"><div><Users size={17} /><span><strong>{drawCards.length} cartelas</strong><small>{selectedDraw ? `em ${selectedDraw.title}` : "nos sorteios INAPPI"}</small></span></div><div><Sparkles size={17} /><span><strong>Boa sorte!</strong><small>Uma iniciativa INAPPI</small></span></div><div className="footer-mark"><Crown size={17} /> INSTITUTO INAPPI</div></section>
 
-      {celebration.length > 0 && selectedDraw && (
+      {viewingAdminData && pendingAwardCandidates.length > 0 && dismissedPossible !== possibleKey && (
+        <div className="victory-overlay" role="dialog" aria-modal="true" aria-label="Possíveis ganhadores">
+          <div className="victory-card"><div className="victory-trophy"><Trophy size={42} /></div><h2>Temos possíveis ganhadores!</h2>
+            <div className="inappi-modal-prizes">{pendingAwardCandidates.map(({ card, category }) => <p key={`${card.id}:${category}`}><strong>{card.name}</strong><br />{categoryNames[category]} — {selectedPrizes[category].title}</p>)}</div>
+            <p>Confira as cartelas e confirme a premiação na lista do painel.</p>
+            <button autoFocus className="primary-btn" onClick={() => setDismissedPossible(possibleKey)}>Continuar bingo <Sparkles size={17} /></button>
+          </div>
+        </div>
+      )}
+      {page === "card" && participant && myCurrentAwards.length > 0 && dismissedAward !== myAwardKey && (
         <div className="victory-overlay" role="dialog" aria-modal="true" aria-label="Prêmio conquistado">
-          <div className="victory-card"><div className="victory-trophy"><Trophy size={42} /></div><div className="victory-kicker">TEMOS {celebration.length > 1 ? "GANHADORES" : "UM GANHADOR"}!</div><h2>Premiação confirmada</h2><div className="victory-winner">{celebration.join(" • ")}</div><p className="victory-congrats">Parabéns! O INAPPI agradece sua participação.</p><button className="primary-btn" onClick={() => setCelebration([])}>Continuar bingo <Sparkles size={17} /></button></div>
+          <div className="victory-card"><div className="victory-trophy"><Trophy size={42} /></div><h2>Parabéns, {participant.full_name.split(" ")[0]}!</h2>
+            {myCurrentAwards.map(award => <p className="victory-congrats" key={award.id}>{categoryNames[asRule(award.category)]} — <strong>{award.prize_title}</strong></p>)}
+            <p>Procure o administrador ou mesário para receber sua premiação. Sua participação nesta rodada foi encerrada.</p>
+            <button autoFocus className="primary-btn" onClick={() => setDismissedAward(myAwardKey)}>Entendi <CheckCircle2 size={17} /></button>
+          </div>
         </div>
       )}
       <footer>BINGO INAPPI <span>•</span> SOLIDARIEDADE QUE TRANSFORMA</footer>

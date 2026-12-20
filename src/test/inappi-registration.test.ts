@@ -47,3 +47,19 @@ describe("confirmação de premiações", () => {
     expect(canConfirmAward([horizontal], "sorteio", 2, "horizontal", "cartela1", 1)).toBe(true);
   });
 });
+
+describe("bloqueio de contemplados na rodada", () => {
+  const award = { draw_id: "sorteio", round: 1, category: "horizontal", card_id: "cartela1", drawn_numbers: [1, 2, 3, 4, 5] };
+  it("permite outra categoria completa no mesmo estado de números enviados", () => {
+    expect(canConfirmAward([award], "sorteio", 1, "vertical", "cartela1", 1, [1, 2, 3, 4, 5])).toBe(true);
+  });
+  it("bloqueia premiações por números posteriores", () => {
+    expect(canConfirmAward([award], "sorteio", 1, "vertical", "cartela1", 1, [1, 2, 3, 4, 5, 6])).toBe(false);
+  });
+  it("não libera contemplado quando o último número é desfeito", () => {
+    expect(canConfirmAward([award], "sorteio", 1, "vertical", "cartela1", 1, [1, 2, 3, 4])).toBe(false);
+  });
+  it("permite jogar na próxima rodada sem o bloqueio anterior", () => {
+    expect(canConfirmAward([award], "sorteio", 2, "horizontal", "cartela1", 1, [6, 7, 8])).toBe(true);
+  });
+});

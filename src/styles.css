@@ -715,3 +715,7 @@ footer {text-align:center;padding:18px 0 0;color:#a3ada3;font-size:8px;letter-sp
   .inappi-bingo .inappi-public-winners-list article { grid-template-columns: 1fr 1fr; }
   .inappi-bingo .inappi-public-winners-list article > b { grid-column: 1 / -1; }
 }
+
+.inappi-bingo .inappi-modal-prizes { max-height: 40vh; overflow-y: auto; }
+.inappi-bingo .inappi-modal-prizes p { margin: 12px 0; }
+.inappi-bingo .victory-card { max-height: 90dvh; overflow-y: auto; }
