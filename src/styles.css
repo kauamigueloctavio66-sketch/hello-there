@@ -719,3 +719,8 @@ footer {text-align:center;padding:18px 0 0;color:#a3ada3;font-size:8px;letter-sp
 .inappi-bingo .inappi-modal-prizes { max-height: 40vh; overflow-y: auto; }
 .inappi-bingo .inappi-modal-prizes p { margin: 12px 0; }
 .inappi-bingo .victory-card { max-height: 90dvh; overflow-y: auto; }
+
+/* Oculta a marca d'água do Lovable */
+#lovable-badge {
+  display: none !important;
+}
