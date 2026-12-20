@@ -85,6 +85,13 @@
       "when": 1797722000000,
       "tag": "0011_inappi_draw_stage_and_publish",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797735067152,
+      "tag": "0012_apply_pending_migrations",
+      "breakpoints": true
     }
   ]
 }
