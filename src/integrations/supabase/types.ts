@@ -62,6 +62,7 @@ export type Database = {
           draw_id: string | null
           id: number
           numbers: number[]
+          pending_number: number | null
           round: number
           updated_at: string
         }
@@ -70,6 +71,7 @@ export type Database = {
           draw_id?: string | null
           id?: number
           numbers?: number[]
+          pending_number?: number | null
           round?: number
           updated_at?: string
         }
@@ -77,6 +79,7 @@ export type Database = {
           draw_id?: string | null
           id?: number
           numbers?: number[]
+          pending_number?: number | null
           round?: number
           updated_at?: string
         }
@@ -358,6 +361,7 @@ export type Database = {
         Returns: string
       }
       inappi_draw_number: { Args: { p_draw_id: string }; Returns: number }
+      inappi_publish_number: { Args: { p_draw_id: string }; Returns: number }
       inappi_join_draw: { Args: { p_draw_id: string }; Returns: string }
       inappi_join_registered_draw: {
         Args: { p_draw_id: string; p_participant_id: string }
