@@ -48,6 +48,7 @@ BEGIN
   SET pending_number = v_number, updated_at = now()
   WHERE id = v_state.id;
 
+  PERFORM realtime.send('{}'::jsonb, 'game_changed', 'inappi-draw-' || p_draw_id::text, false);
   RETURN v_number;
 END;
 $$;
@@ -65,6 +66,10 @@ BEGIN
   IF auth.role() IS DISTINCT FROM 'service_role'
      AND (auth.uid() IS NULL OR NOT public.has_role(auth.uid(), 'admin')) THEN
     RAISE EXCEPTION 'Somente administradores podem enviar números.' USING ERRCODE = '42501';
+  END IF;
+
+  IF NOT EXISTS (SELECT 1 FROM public.inappi_draws WHERE id = p_draw_id AND status = 'active') THEN
+    RAISE EXCEPTION 'Ative o sorteio antes de enviar o número.' USING ERRCODE = '22023';
   END IF;
 
   SELECT * INTO v_state
@@ -119,6 +124,7 @@ BEGIN
     UPDATE public.game_state
     SET pending_number = NULL, updated_at = now()
     WHERE id = v_state.id;
+    PERFORM realtime.send('{}'::jsonb, 'game_changed', 'inappi-draw-' || p_draw_id::text, false);
   ELSIF COALESCE(array_length(v_state.numbers, 1), 0) > 0 THEN
     UPDATE public.game_state
     SET numbers = CASE
